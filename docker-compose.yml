@@ -1,0 +1,52 @@
+
+version: '3.8'
+
+networks:
+  om_net:
+    name: om_net
+
+services:
+  # 1. Builder for the Gateway Image
+  gateway-image:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway.txt
+    image: local/ibgateway:latest
+    container_name: gateway_builder
+    entrypoint: ["true"]
+    networks: [om_net]
+
+  # 2. Puller for IBeam Image (Ensures voyz/ibeam exists for the session manager)
+  ibeam-puller:
+    image: voyz/ibeam:latest
+    container_name: ibeam_puller
+    environment:
+      - EXECUTIONS_DATA_SAVE_ON_SUCCESS=none # Не сохранять историю успешных запусков
+      - EXECUTIONS_DATA_PRUNE=true           # Удалять старые данные
+      - EXECUTIONS_DATA_MAX_AGE=72           # Хранить историю только 72 часа
+    entrypoint: ["true"]
+    networks: [om_net]
+
+  # 3. Main Application
+  webapp:
+    build:
+      context: .
+      dockerfile: Dockerfile.txt
+    image: optmorph_web:latest
+    container_name: optmorph_web
+    restart: always # Aggressive restart policy to recover from crashes
+    ports:
+      - "8888:3000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      - API_KEY=${API_KEY}
+      - CONTAINER_NAME=optmorph_web
+      - PORT=3000
+      - EXECUTIONS_DATA_SAVE_ON_SUCCESS=none # Не сохранять историю успешных запусков
+      - EXECUTIONS_DATA_PRUNE=true           # Удалять старые данные
+      - EXECUTIONS_DATA_MAX_AGE=72           # Хранить историю только 72 часа     
+    networks: [om_net]
+    depends_on:
+      - gateway-image
+      - ibeam-puller

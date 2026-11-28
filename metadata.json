@@ -1,0 +1,5 @@
+{
+  "name": "Option Morphing Pro v7",
+  "description": "A high-performance options strategy builder and risk analysis portal inspired by ThinkOrSwim and OptionPnL. Features real-time P&L graphs, Greek calculations, and ready prompts for AI risk analysis.",
+  "requestFramePermissions": []
+}

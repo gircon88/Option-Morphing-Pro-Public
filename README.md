@@ -1,0 +1,110 @@
+# Option Morphing Pro Desktop
+
+Portable Windows options analytics workspace built with React, Electron and TypeScript.
+
+## Included tools
+
+- Strategy Workspace (the original calculator)
+- Smart Filter with technical and option-liquidity scoring
+- Option Board
+- Liquidity Ladder (read-only)
+- Advanced Option Calculator with implied-volatility inversion and higher-order Greeks
+- Scenario & Greeks Explorer
+- Portfolio Risk
+- Volatility Lab and calendar term structure
+- Strategy Journal
+- Market Data Inspector
+- optional IBKR Client Portal Gateway integration
+
+Option math (pricing models, greeks, P/L across expirations, probabilities) and its deliberate simplifications: [OPTION-MATH.md](OPTION-MATH.md).
+
+Strategy catalog: the **Strategies** tab — 47 option strategies with descriptions, filters and one-click building of the position.
+
+## Development
+
+Requirements: Node.js 20+.
+
+```powershell
+npm install
+npm run dev:desktop
+```
+
+`npm run dev:desktop` starts Vite on `127.0.0.1:5173` and Electron with its local server pinned to `127.0.0.1:47830`; Vite forwards `/proxy`, `/ibkr` and `/v1/api` there, so the public feeds, IBKR and the Tools windows work the same as in the packaged app.
+
+Web-only development remains available with `npm run dev` (it expects `server.js` on port 3000 for the public feeds).
+
+## Verification
+
+```powershell
+npm ci
+npm run test
+npm run build:web
+```
+
+`npm ci` is the clean offline install from `package-lock.json`; run it first to confirm every declared dependency resolves at the lockfile root. Dependencies verified this way are intact — do not remove one on the assumption that it is missing from the lock.
+
+## Portable build
+
+```powershell
+npm run dist:zip
+```
+
+The desktop build requires `build/icon.ico`: the in-app OM badge (amber `#f59e0b` OM on a dark rounded square) with 16, 24, 32, 48, 64, 128 and 256 px images, so the taskbar, title bar and Explorer use a crisp size instead of a downscaled 256 px one. Per owner instruction the binary icon file is intentionally excluded from this project's cloud audit packets — its absence there is not a missing file. Keep it at `build/icon.ico` and keep the packaging paths in `package.json` (`build.files` and `build.win.icon`) pointing there.
+
+The ZIP contains an unpacked Windows application. Extract the full archive to a writable directory and start `Option Morphing Pro.exe` there. Do not run it from inside the ZIP. Runtime settings, Chromium data and user state are kept under the adjacent `data/` directory. No installer or administrator privileges are required.
+
+Since 3.1.2 the release uses ZIP instead of an unsigned self-extracting portable EXE, which McAfee quarantined on one machine. The application EXE inside the archive is also unsigned; this packaging change is not a guarantee against antivirus detection. Check the McAfee detection details before restoring any quarantined file. Build a signed release with a trusted Authenticode certificate for distribution.
+
+Version 3.1 uses enlarged desktop typography. Keep the 3.0 artifacts in `release/` as the rollback version; both versions use the same portable data format.
+
+## Strategy workspace
+
+The symbol box in the header is a box, not the selection. Typing changes only what you see in it; the workspace moves to a symbol when you submit it — **Enter**, the search button, a saved search, a portfolio-board row or an imported file — and it is the submitted symbol whose quote, option chain, slice targets, saved portfolio and analytics windows are read and written. A half-typed symbol therefore never loads a portfolio, never saves one, and never prices a board: before this, typing `A` on the way to `AAPL` could read `om_portfolio_A` and file the position on screen under a symbol nobody had asked for, and an import could be overwritten by the record that was there before the file. The symbol box in an analytics window works the same way, and it reads and writes the same saved portfolio as the workspace.
+
+## Portfolios 1–4
+
+Every leg in Portfolio Composition belongs to a portfolio (the **Pf** column, P1–P4; new legs go to P1). Put strategies into different portfolios to compare them: the table then shows a group per portfolio with a coloured separator, its own subtotal row and its own on/off checkbox, and the Risk Profile draws each portfolio's Exp P/L (solid), Now P/L (dashed) and greek curves in that portfolio's colour instead of the curves of the sum. The P1–P4 buttons (a 2×2 block at the top left of the chart header) pick the active portfolio: Days to Expiration, Scenario IV, Prob range, Curves, Expiration and Model then act on it, and each portfolio keeps its own values (the model also prices that portfolio's Theo and greeks in the table). The active portfolio's curves are drawn thicker. A portfolio not opened yet follows the active one, at its own nearest expiration. The active portfolio and every portfolio's settings are saved per ticker (localStorage `om_portfolio_views_v1`, on every change and when the window closes) and restored when the ticker opens. Strategy Slices has a **Pf** column: automatic slices (strikes and break-evens) are computed per portfolio and name the portfolio(s) they come from; a slice set by hand shows —. The TOTAL row, the footer greeks and Strategy Slices stay the sum of all active legs.
+
+## Analysis tabs
+
+- **Volatility Lab** — the real smile of an expiration (OTM, calls, puts; by strike or by delta), a second expiration to compare, ATM IV, expected move (1σ) and ATM straddle, 25Δ / 10Δ risk reversal and 25Δ butterfly, HV 20 / 60 / 1y (daily closes), IV/HV, IV30 with IV Rank / Percentile, and a strike table with IV, delta and OI.
+- **Calendar IV** — ATM IV across expirations (all, or monthly + quarterly), forward volatility between consecutive dates, contango / backwardation, events (a forward vol 25 % above the median, with the move it implies), calendar ideas (a nearer expiration richer than a later one) and a term-structure table with expected moves and straddles.
+- **Calculator** — a contract from the board (expiration, strike: spot, DTE, IV, bid/ask filled in) or entered by hand; theoretical price vs mid, IV from bid / mid / ask, greeks per share and per contract, P(ITM), P(touch), break-even and its probability, expected move, a what-if table of the price by spot (±10 %) and time, IV shifts, and higher-order greeks.
+- **Journal** — the **JOURNAL** button in Portfolio Composition (or the book icon in a portfolio's row) records a portfolio's active legs as an open trade. Open trades show marks (longs at the bid, shorts at the ask) and unrealized P/L; Close uses the Exit prices (prefilled with the marks); closed trades keep realized P/L after commission; statistics: win rate, average win / loss, profit factor, days held, and totals by trade name.
+- **Liquidity Ladder** — calls and puts side by side per strike (OI, volume, bid / ask, spread %) with heat shading, a green dot on tradeable strikes (spread and OI thresholds you set), the OI profile chart, Put/Call OI and volume, max pain, call and put walls, median ATM spread.
+- **Smart Filter** — an options scanner over a ticker list (presets or your own): ATM IV of the nearest monthly, HV20, IV/HV, IV Rank, expected move, ATM straddle, 25Δ RR, ATM spread and OI; a Sell / Buy premium signal with strategy ideas from the catalog. A ticker opens in the workspace, an idea opens it in Strategies with that strategy selected. Results are kept until the next scan.
+- **Settings** now contains the data diagnostics that used to be the Data Inspector tab.
+
+IV Rank / Percentile need a history of IV30, which free sources do not provide: the app records each ticker's IV30 once a day (localStorage `om_iv_history_v1`, 400 days) whenever a quote carries it, so the rank becomes meaningful after a few weeks of use.
+
+## Prices and data time
+
+TradingView was removed in 3.2: its option quotes were delayed 15 minutes, no better than the public feed. Quotes and option boards come from CBOE / Yahoo (delayed about 15 minutes) or, when connected, IBKR.
+
+The header shows the data time **ЧЧ:ММ:СС** in the computer's local time (hover it for «Данные актуальны на …» and the source): the time the source says its data is from (CBOE's own ET timestamp, Yahoo's market time) — not the moment the app fetched it. It follows the option board on screen, or the quote while no board is loaded; when the source reports no time it shows `—:—:—`.
+
+A quote belongs to the selection it was fetched for — one symbol on one data source — and is shown only while that selection is still the one you are on. Leaving the symbol or the source retires it, and so does coming back to a symbol and source you had already left. Until the first quote for the selection arrives, nothing is priced: the header, the option board, the current marker on the graph and the strategy numbers say there is no current price, and inputs that need a spot (percentage slice targets, adding a stock leg) stay disabled.
+
+
+## AI ANALYSIS
+
+The **AI ANALYSIS** button (Portfolio Composition header) opens a ready prompt for a chat with an AI — no API key and nothing is sent by the app. Copy it (or use the ChatGPT / Claude / Gemini buttons, which copy it and open that chat in the browser) and paste it into the chat.
+
+The prompt is Markdown and contains: the context (ticker, price, data time and its ~15 min delay, model, rate, dividend); for each portfolio its legs with entry and Theo, opening debit/credit, greeks, break-evens, max profit/loss within ±3σ, tails, IV ±5 sensitivity, short options in the money, and a P/L scenario table at ±1σ/±2σ and the Strategy Slices prices (today and at expiration); the market (IV30, HV20/HV60, IV/HV, IV Rank, ATM IV, 25Δ risk reversal and butterfly, expected move, ATM straddle, put/call OI, max pain, call/put walls, ATM spread for the position's expirations, and the IV term structure with likely events); and the task.
+
+Templates: **Критический разбор риска** (default), **Сравнение портфелей**, **Корректировки и выход**, **Объяснить простым языком**. Scope: all portfolios or the active one; language RU (default) or EN. The text can be edited before copying (**Сбросить правки** restores it). The choices are remembered.
+
+## IBKR
+
+Download and extract the official Client Portal Gateway, select its directory in **Settings**, and enable IBKR. Starting the session opens the official Gateway authentication page. Credentials and 2FA are never collected or stored by this application.
+
+## Security boundaries
+
+- Electron renderers have no Node.js integration and run with context isolation and sandboxing.
+- The local application server binds only to `127.0.0.1` on a random port.
+- The public market proxy accepts only HTTPS requests to allowlisted CBOE/Yahoo hosts.
+- No AI provider is called: AI ANALYSIS only builds a prompt, and the desktop app opens only the three allowlisted chat addresses.
+
+## Data limitations
+
+CBOE and Yahoo feeds may be delayed or incomplete. Provider name and timestamps are displayed in analytical tools. No tool automatically submits trades.

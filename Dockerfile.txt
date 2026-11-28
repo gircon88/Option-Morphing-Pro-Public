@@ -1,0 +1,28 @@
+
+# Stage 1: Build React App
+FROM node:20-alpine AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+
+# Stage 2: Run Node.js BFF Server
+FROM node:20-alpine
+WORKDIR /app
+
+# Copy built assets
+COPY --from=build /app/dist ./dist
+
+# Copy server dependencies and script
+COPY package*.json ./
+COPY server.js ./
+COPY sessionManager.js ./
+
+# Install ONLY production dependencies (express, http-proxy-middleware, dockerode)
+RUN npm install --omit=dev
+
+ENV NODE_ENV=production
+EXPOSE 3000
+
+CMD ["node", "server.js"]

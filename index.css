@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Desktop readability scale (v3.1).
+ * Keep these overrides centralized: v3.0 artifacts remain the rollback build.
+ */
+@layer utilities {
+  .text-\[7px\] {
+    font-size: 10px;
+    line-height: 14px;
+  }
+
+  .text-\[8px\] {
+    font-size: 11px;
+    line-height: 15px;
+  }
+
+  .text-\[9px\] {
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .text-\[12px\],
+  .text-xs {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .text-\[13px\] {
+    font-size: 16px;
+    line-height: 22px;
+  }
+}
+
+@layer base {
+  body {
+    font-family: 'Inter', sans-serif;
+    background-color: #0f172a;
+    color: #f8fafc;
+  }
+}
+
+.mono {
+    font-family: 'JetBrains Mono', monospace;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #1e293b;
+}
+::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #475569;
+}
+
+/* Force standard selects to dark if they still exist elsewhere */
+select option {
+    background-color: #0f172a !important;
+    color: #f1f5f9 !important;
+    padding: 8px;
+}
+
+select {
+    color-scheme: dark;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+}
+
+/* Hide spin buttons for input[type=number] */
+.no-spinners::-webkit-outer-spin-button,
+.no-spinners::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.no-spinners {
+  -moz-appearance: textfield;
+}
+
+/* Option board: its own, always-visible vertical scrollbar */
+.option-board-scroll {
+    scrollbar-gutter: stable;
+}
+.option-board-scroll::-webkit-scrollbar {
+    width: 8px;
+}
+.option-board-scroll::-webkit-scrollbar-track {
+    background: #0f172a;
+}
+.option-board-scroll::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 4px;
+}
+.option-board-scroll::-webkit-scrollbar-thumb:hover {
+    background: #f59e0b;
+}
+
+/* Range sliders: one look in every window (thin track, amber thumb) */
+input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 9999px;
+    background: #1e293b;
+    outline: none;
+    cursor: pointer;
+}
+input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    background: #f59e0b;
+    border: 2px solid #020617;
+    box-shadow: 0 0 0 1px #f59e0b55;
+    transition: transform 0.1s ease;
+}
+input[type='range']::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}
+input[type='range']:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px #f59e0b55;
+}

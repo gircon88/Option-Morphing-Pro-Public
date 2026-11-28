@@ -1,0 +1,20 @@
+
+error_log /dev/stderr debug;
+
+server {
+    listen 80;
+    server_name localhost;
+
+    # Basic Proxy Settings
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_cache_bypass $http_upgrade;
+
+    # Pass everything to the Node.js Webapp + BFF
+    # The Webapp handles serving the React assets AND the /v1/api proxying to IBKR.
+    location / {
+        proxy_pass http://webapp:3000;
+    }
+}
