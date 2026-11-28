@@ -2,6 +2,12 @@
 
 Portable Windows options analytics workspace built with React, Electron and TypeScript.
 
+![Risk profile: option board, P/L chart and portfolio composition](docs/screenshots/risk-profile.png)
+
+| Strategy catalog | Volatility Lab |
+|---|---|
+| ![Strategy catalog with one-click building](docs/screenshots/strategies.png) | ![Volatility Lab: smile, skew, IV vs HV](docs/screenshots/volatility.png) |
+
 ## Included tools
 
 - Strategy Workspace (the original calculator)
@@ -108,3 +114,7 @@ Download and extract the official Client Portal Gateway, select its directory in
 ## Data limitations
 
 CBOE and Yahoo feeds may be delayed or incomplete. Provider name and timestamps are displayed in analytical tools. No tool automatically submits trades.
+
+## License
+
+[PolyForm Noncommercial License 1.0.0](LICENSE.md): free for personal, research, educational and other noncommercial use; any commercial use requires separate permission from the author.
