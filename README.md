@@ -92,6 +92,12 @@ The header shows the data time **ЧЧ:ММ:СС** in the computer's local time (
 A quote belongs to the selection it was fetched for — one symbol on one data source — and is shown only while that selection is still the one you are on. Leaving the symbol or the source retires it, and so does coming back to a symbol and source you had already left. Until the first quote for the selection arrives, nothing is priced: the header, the option board, the current marker on the graph and the strategy numbers say there is no current price, and inputs that need a spot (percentage slice targets, adding a stock leg) stay disabled.
 
 
+## Language
+
+The interface is in Russian or English: **RU / EN** in the header. On the first start the app follows the system language (Russian for ru/be/uk/kk, English otherwise); the choice is remembered, and switching reloads every open window (the workspace state is kept). Trading terms (P/L, IV, HV, DTE, OI, Theo, greeks, Call/Put, Bid/Ask) stay as they are in both languages.
+
+Texts use `L('English', 'Русский')` from `i18n.ts`. The strategy catalog data stays Russian (the legs are parsed from it); its English text is `strategies/catalog.en.json`, a map from each Russian string to its translation, looked up on screen. The AI ANALYSIS prompt defaults to the interface language and can be switched in its window.
+
 ## AI ANALYSIS
 
 The **AI ANALYSIS** button (Portfolio Composition header) opens a ready prompt for a chat with an AI — no API key and nothing is sent by the app. Copy it (or use the ChatGPT / Claude / Gemini buttons, which copy it and open that chat in the browser) and paste it into the chat.

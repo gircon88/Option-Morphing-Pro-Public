@@ -15,6 +15,7 @@ import ToolShell from './ToolShell';
 import { useMarketWorkspace } from './useMarketWorkspace';
 import { Chip, Field, INPUT, LABEL, Panel, Stat, fmt, signed, useRememberedExpiration } from './toolUi';
 import { VOL_HELP } from './volHelp';
+import { L } from '../../i18n';
 
 type Axis = 'strike' | 'delta';
 const COMPARE_COLORS = ['#60a5fa', '#a78bfa', '#2dd4bf', '#f472b6', '#facc15', '#94a3b8'];
@@ -92,22 +93,22 @@ const VolatilityLab: React.FC = () => {
   const addable = workspace.expirations.filter(e => e !== workspace.expiration && !compareList.includes(e));
 
   return (
-    <ToolShell title="Volatility Lab" subtitle="Smile, skew and IV versus realised volatility" symbol={workspace.symbol} onSymbolCommit={workspace.setSymbol} onRefresh={() => { setChains({}); workspace.refresh(); }} loading={workspace.loading}>
+    <ToolShell title={L('Volatility Lab', 'Лаборатория волатильности')} subtitle={L('Smile, skew and IV versus realised volatility', 'Улыбка, перекос и IV против реализованной волатильности')} symbol={workspace.symbol} onSymbolCommit={workspace.setSymbol} onRefresh={() => { setChains({}); workspace.refresh(); }} loading={workspace.loading}>
       {workspace.error && <div className="mb-3 rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-[10px] text-rose-400">{workspace.error}</div>}
       <div className="mb-3 flex flex-wrap items-end gap-3">
-        <Field label="Expiration" className="w-44"><Select value={workspace.expiration} onChange={v => void workspace.changeExpiration(v)} options={expOptions(workspace.expirations)} placeholder="—" hintPlacement="right" /></Field>
-        <Field label="Rate %" className="w-20"><NumberInput value={rate} min={0} max={20} decimals={2} onValueChange={v => set({ rate: v })} className={INPUT} /></Field>
+        <Field label={L('Expiration', 'Экспирация')} className="w-44"><Select value={workspace.expiration} onChange={v => void workspace.changeExpiration(v)} options={expOptions(workspace.expirations)} placeholder="—" hintPlacement="right" /></Field>
+        <Field label={L('Rate %', 'Ставка %')} className="w-20"><NumberInput value={rate} min={0} max={20} decimals={2} onValueChange={v => set({ rate: v })} className={INPUT} /></Field>
         <div className="flex flex-col gap-1">
-          <span className={LABEL}>X axis</span>
+          <span className={LABEL}>{L('X axis', 'Ось X')}</span>
           <div className="flex gap-1">
-            <Chip on={axis === 'strike'} onClick={() => set({ axis: 'strike' })}>Strike</Chip>
+            <Chip on={axis === 'strike'} onClick={() => set({ axis: 'strike' })}>{L('Strike', 'Страйк')}</Chip>
             <Chip on={axis === 'delta'} onClick={() => set({ axis: 'delta' })}>Delta</Chip>
           </div>
         </div>
         <div className="flex flex-col gap-1">
-          <span className={LABEL}>Curves</span>
+          <span className={LABEL}>{L('Curves', 'Кривые')}</span>
           <div className="flex gap-1">
-            <Chip on={show.otm} onClick={() => set({ show: { ...show, otm: !show.otm } })} color="#f59e0b">OTM smile</Chip>
+            <Chip on={show.otm} onClick={() => set({ show: { ...show, otm: !show.otm } })} color="#f59e0b">{L('OTM smile', 'Улыбка OTM')}</Chip>
             <Chip on={show.calls} onClick={() => set({ show: { ...show, calls: !show.calls } })} color="#10b981">Calls</Chip>
             <Chip on={show.puts} onClick={() => set({ show: { ...show, puts: !show.puts } })} color="#fb7185">Puts</Chip>
             <Chip on={show.hv} onClick={() => set({ show: { ...show, hv: !show.hv } })} color="#94a3b8">HV20</Chip>
@@ -117,18 +118,18 @@ const VolatilityLab: React.FC = () => {
 
       <div className="mb-3 flex flex-wrap gap-2">
         <Stat label="ATM IV" value={fmt(metrics?.atm, 1, '%')} note={`${dte} DTE · ${workspace.expiration || '—'}`} tone="amber" title={VOL_HELP.atm} />
-        <Stat label="Expected move" value={move !== null ? `±${fmt(move, 2)}` : '—'} note={move !== null && spot ? `±${fmt((move / spot) * 100, 1, '%')} · 1σ to exp` : undefined} title={VOL_HELP.move} />
-        <Stat label="ATM straddle" value={fmt(straddle?.price, 2)} note={straddle && spot ? `strike ${straddle.strike} · ${fmt((straddle.price / spot) * 100, 1, '%')}` : undefined} title={VOL_HELP.straddle} />
+        <Stat label={L('Expected move', 'Ожидаемый ход')} value={move !== null ? `±${fmt(move, 2)}` : '—'} note={move !== null && spot ? L(`±${fmt((move / spot) * 100, 1, '%')} · 1σ to exp`, `±${fmt((move / spot) * 100, 1, '%')} · 1σ до эксп.`) : undefined} title={VOL_HELP.move} />
+        <Stat label={L('ATM straddle', 'ATM стрэддл')} value={fmt(straddle?.price, 2)} note={straddle && spot ? L(`strike ${straddle.strike} · ${fmt((straddle.price / spot) * 100, 1, '%')}`, `страйк ${straddle.strike} · ${fmt((straddle.price / spot) * 100, 1, '%')}`) : undefined} title={VOL_HELP.straddle} />
         <Stat label="25Δ risk reversal" value={signed(metrics?.rr25, 2)} tone={tone(metrics?.rr25)} note={metrics?.put25 ? `P ${fmt(metrics.put25, 1)} · C ${fmt(metrics.call25, 1)}` : undefined} title={VOL_HELP.rr25} />
-        <Stat label="25Δ butterfly" value={signed(metrics?.bf25, 2)} note="wings vs ATM" title={VOL_HELP.bf25} />
+        <Stat label="25Δ butterfly" value={signed(metrics?.bf25, 2)} note={L('wings vs ATM', 'крылья к ATM')} title={VOL_HELP.bf25} />
         <Stat label="10Δ risk reversal" value={signed(metrics?.rr10, 2)} tone={tone(metrics?.rr10)} title={VOL_HELP.rr10} />
-        <Stat label="HV 20 / 60 / 1y" value={`${fmt(hv20, 1)} / ${fmt(hv60, 1)} / ${fmt(hv252, 1)}`} note="close-to-close, %" title={VOL_HELP.hv} />
-        <Stat label="IV / HV20" value={fmt(ivVsHv, 2)} tone={ivVsHv === null ? 'muted' : ivVsHv > 1.2 ? 'red' : ivVsHv < 0.9 ? 'green' : 'default'} note={ivVsHv === null ? undefined : ivVsHv > 1.2 ? 'options rich: sell premium' : ivVsHv < 0.9 ? 'options cheap: buy premium' : 'fair'} title={VOL_HELP.ivhv} />
-        <Stat label="IV30" value={fmt(iv30, 1, '%')} note={rank ? `rank ${fmt(rank.rank, 0)} · pctl ${fmt(rank.percentile, 0)} · ${history.length} d` : `history: ${history.length} d`} title={VOL_HELP.iv30} />
+        <Stat label={L('HV 20 / 60 / 1y', 'HV 20 / 60 / 1г')} value={`${fmt(hv20, 1)} / ${fmt(hv60, 1)} / ${fmt(hv252, 1)}`} note={L('close-to-close, %', 'по закрытиям, %')} title={VOL_HELP.hv} />
+        <Stat label="IV / HV20" value={fmt(ivVsHv, 2)} tone={ivVsHv === null ? 'muted' : ivVsHv > 1.2 ? 'red' : ivVsHv < 0.9 ? 'green' : 'default'} note={ivVsHv === null ? undefined : ivVsHv > 1.2 ? L('options rich: sell premium', 'опционы дорогие: продавать премию') : ivVsHv < 0.9 ? L('options cheap: buy premium', 'опционы дешёвые: покупать премию') : L('fair', 'норма')} title={VOL_HELP.ivhv} />
+        <Stat label="IV30" value={fmt(iv30, 1, '%')} note={rank ? L(`rank ${fmt(rank.rank, 0)} · pctl ${fmt(rank.percentile, 0)} · ${history.length} d`, `ранг ${fmt(rank.rank, 0)} · перц. ${fmt(rank.percentile, 0)} · ${history.length} дн.`) : L(`history: ${history.length} d`, `история: ${history.length} дн.`)} title={VOL_HELP.iv30} />
       </div>
 
       <div className="grid gap-3 xl:grid-cols-[1fr_300px]">
-        <Panel title={`Smile · ${workspace.expiration || '—'}`} right={<span className="text-[8px] text-slate-600">{workspace.chain?.source ?? ''}</span>}>
+        <Panel title={`${L('Smile', 'Улыбка')} · ${workspace.expiration || '—'}`} right={<span className="text-[8px] text-slate-600">{workspace.chain?.source ?? ''}</span>}>
           <div className="h-[380px]">
             {rows.length ? (
               <ResponsiveContainer width="100%" height="100%">
@@ -138,7 +139,7 @@ const VolatilityLab: React.FC = () => {
                   <YAxis stroke="#64748b" fontSize={11} unit="%" domain={['auto', 'auto']} width={48} />
                   <Tooltip
                     contentStyle={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: 8, fontSize: 12 }}
-                    labelFormatter={v => (axis === 'delta' ? deltaTick(Number(v)) : `Strike ${v}`)}
+                    labelFormatter={v => (axis === 'delta' ? deltaTick(Number(v)) : L(`Strike ${v}`, `Страйк ${v}`))}
                     formatter={(value: number, name: string) => [`${Number(value).toFixed(2)}%`, name]}
                   />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
@@ -152,25 +153,25 @@ const VolatilityLab: React.FC = () => {
                 </LineChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex h-full items-center justify-center text-[10px] text-slate-500">{workspace.loading ? 'Loading…' : spot === null ? 'No current price yet.' : 'No IV on this board.'}</div>
+              <div className="flex h-full items-center justify-center text-[10px] text-slate-500">{workspace.loading ? L('Loading…', 'Загрузка…') : spot === null ? L('No current price yet.', 'Текущей цены ещё нет.') : L('No IV on this board.', 'На этой доске нет IV.')}</div>
             )}
           </div>
         </Panel>
 
-        <Panel title={<span className="cursor-help" title={VOL_HELP.compare}>Compare expirations</span>}>
+        <Panel title={<span className="cursor-help" title={VOL_HELP.compare}>{L('Compare expirations', 'Сравнение экспираций')}</span>}>
           <div className="mb-2 flex gap-1">
-            <div className="flex-1"><Select value={toAdd} onChange={setToAdd} options={[{ value: '', label: 'Add expiration…' }, ...expOptions(addable)]} size="compact" hintPlacement="right" disabled={compareList.length >= MAX_COMPARE} /></div>
+            <div className="flex-1"><Select value={toAdd} onChange={setToAdd} options={[{ value: '', label: L('Add expiration…', 'Добавить экспирацию…') }, ...expOptions(addable)]} size="compact" hintPlacement="right" disabled={compareList.length >= MAX_COMPARE} /></div>
             <button
               onClick={() => { if (toAdd) { setCompare([...compareList, toAdd]); setToAdd(''); } }}
               disabled={!toAdd || compareList.length >= MAX_COMPARE}
-              title={compareList.length >= MAX_COMPARE ? `At most ${MAX_COMPARE}` : 'Add to the chart'}
+              title={compareList.length >= MAX_COMPARE ? L(`At most ${MAX_COMPARE}`, `Не больше ${MAX_COMPARE}`) : L('Add to the chart', 'Добавить на график')}
               className="rounded-md border border-amber-500/50 px-2 text-amber-500 hover:bg-amber-500/10 disabled:opacity-30"
             >
               <Plus className="h-3.5 w-3.5" />
             </button>
           </div>
           <table className="w-full text-right font-mono text-[11px] tabular-nums">
-            <thead className={LABEL}><tr><th className="py-1 text-left">Expiration</th><th>ATM</th><th>RR25</th><th>BF25</th><th /></tr></thead>
+            <thead className={LABEL}><tr><th className="py-1 text-left">{L('Expiration', 'Экспирация')}</th><th>ATM</th><th>RR25</th><th>BF25</th><th /></tr></thead>
             <tbody>
               <tr className="border-b border-slate-800/40">
                 <td className="py-0.5 text-left font-black text-amber-400"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-amber-500" />{workspace.expiration || '—'}</td>
@@ -185,12 +186,12 @@ const VolatilityLab: React.FC = () => {
                   <td className="text-slate-200">{s.loading ? '…' : fmt(s.metrics?.atm, 1)}</td>
                   <td className={s.metrics?.rr25 !== null && s.metrics?.rr25 !== undefined && s.metrics.rr25 < 0 ? 'text-rose-400' : 'text-emerald-400'}>{signed(s.metrics?.rr25, 1)}</td>
                   <td className="text-slate-400">{signed(s.metrics?.bf25, 1)}</td>
-                  <td><button onClick={() => setCompare(compareList.filter(e => e !== s.exp))} title="Remove" className="text-slate-600 hover:text-rose-400"><X className="h-3.5 w-3.5" /></button></td>
+                  <td><button onClick={() => setCompare(compareList.filter(e => e !== s.exp))} title={L('Remove', 'Удалить')} className="text-slate-600 hover:text-rose-400"><X className="h-3.5 w-3.5" /></button></td>
                 </tr>
               ))}
             </tbody>
           </table>
-          {!series.length && <div className="mt-2 text-[9px] text-slate-600">Add expirations to draw their smiles on the chart.</div>}
+          {!series.length && <div className="mt-2 text-[9px] text-slate-600">{L('Add expirations to draw their smiles on the chart.', 'Добавьте экспирации, чтобы нарисовать их улыбки на графике.')}</div>}
         </Panel>
       </div>
     </ToolShell>

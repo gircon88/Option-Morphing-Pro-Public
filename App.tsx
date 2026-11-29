@@ -59,7 +59,8 @@ import { loadPortfolioView, savePortfolioView, type PortfolioSettings } from './
 // The strategy catalog loads with its tab.
 const StrategyCatalog = React.lazy(() => import('./components/strategies/StrategyCatalog'));
 
-const APP_VERSION = "7.6.36-PORTAL-PRO";
+import { version as APP_VERSION } from './package.json';
+import { L, LANG, setLang } from './i18n';
 
 const INITIAL_WORKSPACE = loadWorkspacePreferences();
 
@@ -73,11 +74,11 @@ class ErrorBoundary extends React.Component<{children: React.ReactNode}, {hasErr
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-slate-950 text-red-500 flex flex-col items-center justify-center p-8 text-center font-mono">
-          <Bug className="w-16 h-16 mb-4 opacity-50" /><h1 className="text-2xl font-bold mb-2">Portal Failure</h1>
+          <Bug className="w-16 h-16 mb-4 opacity-50" /><h1 className="text-2xl font-bold mb-2">{L('Portal Failure', 'Сбой приложения')}</h1>
           <div className="bg-slate-900 border border-red-900/50 p-4 rounded text-left overflow-auto max-w-2xl w-full mb-6">
             <code className="text-xs">{this.state.error?.toString()}</code>
           </div>
-          <button onClick={() => window.location.reload()} className="px-4 py-2 bg-red-600 text-white rounded font-bold uppercase text-xs tracking-widest">Reload Application</button>
+          <button onClick={() => window.location.reload()} className="px-4 py-2 bg-red-600 text-white rounded font-bold uppercase text-xs tracking-widest">{L('Reload Application', 'Перезапустить приложение')}</button>
         </div>
       );
     }
@@ -414,7 +415,7 @@ const AppContent: React.FC = () => {
    */
   const boardDataTime = chainIsCurrent && realChainData?.dataTime ? realChainData.dataTime : null;
   const dataTimeMs = boardDataTime ?? (hasLiveSpot ? quoteTime : null);
-  const dataTimeSource = boardDataTime ? realChainData!.source : market.symbol ? 'котировка' : '—';
+  const dataTimeSource = boardDataTime ? realChainData!.source : market.symbol ? L('quote', 'котировка') : '—';
 
   /** Bumped by every data request, so a late answer for a symbol or source the user left behind is dropped. */
   const syncRequestRef = useRef(0);
@@ -1426,7 +1427,7 @@ const AppContent: React.FC = () => {
       return list.length > 0;
     });
     if (!recorded.length) return;
-    setJournalFlash(`${recorded.map(id => `P${id}`).join(', ')} recorded in Journal`);
+    setJournalFlash(L(`${recorded.map(id => `P${id}`).join(', ')} recorded in Journal`, `${recorded.map(id => `P${id}`).join(', ')} записан(ы) в журнал`));
     window.setTimeout(() => setJournalFlash(null), 2500);
   };
   const toggleGroup = (id: PortfolioId) => {
@@ -1470,7 +1471,7 @@ const AppContent: React.FC = () => {
                                                     value={String(portfolioOf(leg))}
                                                     onChange={(value) => updateLeg(leg.id, { portfolio: Number(value) })}
                                                     options={PORTFOLIO_IDS.map(id => ({ value: String(id), label: <span style={{ color: PORTFOLIO_COLORS[id] }}>P{id}</span> }))}
-                                                    title="Portfolio of this leg — compare strategies by putting them into different portfolios"
+                                                    title={L('Portfolio of this leg — compare strategies by putting them into different portfolios', 'Портфель ноги — разнесите стратегии по разным портфелям, чтобы сравнить их')}
                                                     className="min-w-[46px]"
                                                 />
                                             </td>
@@ -1500,7 +1501,7 @@ const AppContent: React.FC = () => {
                                             {/* Expiration Dropdown */}
                                             <td className="px-2 py-1">
                                                 {leg.type === OptionType.STOCK ? (
-                                                    <span className="text-slate-600 italic text-[9px]">PERPETUAL</span>
+                                                    <span className="text-slate-600 italic text-[9px]">{L('PERPETUAL', 'БЕССРОЧНО')}</span>
                                                 ) : (
                                                     <Select
                                                         size="compact"
@@ -1545,7 +1546,7 @@ const AppContent: React.FC = () => {
                                             </td>
 
                                             {/* Theo (Read Only) */}
-                                            <td className="px-2 py-1 text-right font-bold text-amber-700/80 font-mono tabular-nums" title={theo === null ? 'No current price: theoretical value is not available' : undefined}>
+                                            <td className="px-2 py-1 text-right font-bold text-amber-700/80 font-mono tabular-nums" title={theo === null ? L('No current price: theoretical value is not available', 'Нет текущей цены: теоретическая стоимость недоступна') : undefined}>
                                                 {theo === null ? '—' : theo.toFixed(2)}
                                             </td>
 
@@ -1739,7 +1740,7 @@ const AppContent: React.FC = () => {
               }
           } catch (err) {
               console.error("Import failed", err);
-              alert("Failed to import portfolio file. Invalid JSON.");
+              alert(L('Failed to import portfolio file. Invalid JSON.', 'Не удалось импортировать файл портфеля: неверный JSON.'));
           }
       };
       reader.readAsText(file);
@@ -1852,20 +1853,20 @@ const AppContent: React.FC = () => {
                 <button onClick={() => setShowLogin(false)} className="absolute top-4 right-4 text-slate-500 hover:text-slate-300"><X className="w-5 h-5"/></button>
                 <div className="flex flex-col items-center mb-6">
                     <div className="w-12 h-12 bg-amber-500 rounded-lg flex items-center justify-center text-slate-900 font-black text-xl mb-3 shadow-lg shadow-amber-500/20">OM</div>
-                    <h2 className="text-xl font-bold text-white uppercase tracking-widest">Gateway Access</h2>
-                    <p className="text-slate-400 text-[10px] mt-1 uppercase font-bold opacity-60">Real-time Trading Interface Gateway</p>
+                    <h2 className="text-xl font-bold text-white uppercase tracking-widest">{L('Gateway Access', 'Доступ к шлюзу')}</h2>
+                    <p className="text-slate-400 text-[10px] mt-1 uppercase font-bold opacity-60">{L('Real-time Trading Interface Gateway', 'Шлюз торгового интерфейса реального времени')}</p>
                 </div>
                 {window.desktopAPI ? <div className="flex flex-col gap-4">
-                    <p className="text-center text-xs leading-5 text-slate-400">The official IBKR Client Portal Gateway will open in your browser. Enter credentials and complete 2FA only on that page.</p>
+                    <p className="text-center text-xs leading-5 text-slate-400">{L('The official IBKR Client Portal Gateway will open in your browser. Enter credentials and complete 2FA only on that page.', 'Официальный IBKR Client Portal Gateway откроется в браузере. Вводите учётные данные и код 2FA только на этой странице.')}</p>
                     <button onClick={async () => { await ibkr.startSession(); setShowLogin(false); }} className="mt-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-3">
-                        <Power className="w-4 h-4" /> Launch Official Gateway
+                        <Power className="w-4 h-4" /> {L('Launch Official Gateway', 'Запустить официальный шлюз')}
                     </button>
-                    <button onClick={() => window.desktopAPI?.openWindow('settings')} className="text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-white">Configure Gateway</button>
+                    <button onClick={() => window.desktopAPI?.openWindow('settings')} className="text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-white">{L('Configure Gateway', 'Настроить шлюз')}</button>
                 </div> : <form onSubmit={async (e) => { e.preventDefault(); await ibkr.startSession(creds); setShowLogin(false); }} className="flex flex-col gap-4">
-                    <input type="text" value={creds.username} onChange={e => setCreds({...creds, username: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded p-3 text-sm text-white focus:border-amber-500 outline-none font-mono" placeholder="GATEWAY USERNAME" required />
-                    <input type="password" value={creds.password} onChange={e => setCreds({...creds, password: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded p-3 text-sm text-white focus:border-amber-500 outline-none font-mono" placeholder="SECURE PASSWORD" required />
+                    <input type="text" value={creds.username} onChange={e => setCreds({...creds, username: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded p-3 text-sm text-white focus:border-amber-500 outline-none font-mono" placeholder={L('GATEWAY USERNAME', 'ЛОГИН ШЛЮЗА')} required />
+                    <input type="password" value={creds.password} onChange={e => setCreds({...creds, password: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded p-3 text-sm text-white focus:border-amber-500 outline-none font-mono" placeholder={L('SECURE PASSWORD', 'ПАРОЛЬ')} required />
                     <button type="submit" className="mt-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-3">
-                        <Power className="w-4 h-4" /> Initialize Link
+                        <Power className="w-4 h-4" /> {L('Initialize Link', 'Подключить')}
                     </button>
                 </form>}
             </div>
@@ -1889,8 +1890,8 @@ const AppContent: React.FC = () => {
                     onChange={(e) => setTickerDraft(e.target.value.toUpperCase())}
                     onFocus={() => setShowHistory(true)}
                     className="bg-transparent border-none text-[13px] uppercase font-black w-16 outline-none text-amber-500 text-center placeholder:text-slate-800 transition-all focus:w-20"
-                    placeholder="TICKER"
-                    title="Type a ticker and press Enter - the workspace, its portfolio and its prices move on Enter, not on every keystroke"
+                    placeholder={L('TICKER', 'ТИКЕР')}
+                    title={L('Type a ticker and press Enter - the workspace, its portfolio and its prices move on Enter, not on every keystroke', 'Введите тикер и нажмите Enter — рабочая область, портфель и цены переключаются по Enter, а не на каждое нажатие клавиши')}
                   />
                   <button
                     type="button"
@@ -1906,7 +1907,7 @@ const AppContent: React.FC = () => {
                     <div className="fixed inset-0 z-[-1]" onClick={() => setShowHistory(false)} />
                     <div className={`${MENU_PANEL} absolute top-full left-0 w-44 mt-3 z-50`}>
                         <div className={`${MENU_TITLE} flex items-center gap-2`}>
-                            <History className="w-3 h-3" /> Recent Symbols
+                            <History className="w-3 h-3" /> {L('Recent Symbols', 'Недавние тикеры')}
                         </div>
                         <div className="max-h-52 overflow-y-auto custom-scrollbar">
                             {symbolHistory.map(s => (
@@ -1933,13 +1934,13 @@ const AppContent: React.FC = () => {
                   {currentSpot === null ? '—' : currentSpot.toFixed(2)}
                 </span>
                 <span className="mt-0 text-[7px] font-black uppercase leading-none tracking-tighter text-slate-600">
-                  {currentSpot === null ? 'NO CURRENT PRICE' : 'SPOT PRICE'}
+                  {currentSpot === null ? L('NO CURRENT PRICE', 'НЕТ ТЕКУЩЕЙ ЦЕНЫ') : L('SPOT PRICE', 'ЦЕНА')}
                 </span>
               </div>
 
               <div className="flex flex-col">
                 <span className={`text-amber-500 font-black leading-none transition-all ${ivFlash ? 'scale-110 text-white brightness-150' : ''} font-mono tabular-nums text-[12px]`}>{(market.iv || 0).toFixed(1)}%</span>
-                <span className="mt-0 text-[7px] font-black uppercase leading-none tracking-tighter text-slate-600">Market IV</span>
+                <span className="mt-0 text-[7px] font-black uppercase leading-none tracking-tighter text-slate-600">{L('Market IV', 'IV рынка')}</span>
               </div>
 
               <div className="w-px h-4 bg-slate-800 -mx-3" />
@@ -1948,7 +1949,7 @@ const AppContent: React.FC = () => {
                 <button
                     onClick={() => syncMarketData()}
                     onMouseDown={() => { setRefreshPulse(true); window.setTimeout(() => setRefreshPulse(false), 800); }}
-                    title="Force Refresh Data"
+                    title={L('Force Refresh Data', 'Обновить данные')}
                     className={`transition-all duration-700 ${isSyncing || refreshPulse ? 'animate-spin' : 'hover:scale-110 active:scale-95'}`}
                 >
                     <Timer className={`w-3.5 h-3.5 ${isSyncing || refreshPulse ? 'text-amber-500' : countdown < 10 ? 'text-amber-500 animate-pulse' : 'text-slate-400 group-hover:text-amber-500'}`} />
@@ -1970,14 +1971,14 @@ const AppContent: React.FC = () => {
                   <>
                     <div className="fixed inset-0 z-[-1]" onClick={() => setShowIntervalMenu(false)} />
                     <div className={`${MENU_PANEL} absolute top-full left-1/2 -translate-x-1/2 w-32 mt-3 z-50`}>
-                        <div className={MENU_TITLE}>Interval</div>
+                        <div className={MENU_TITLE}>{L('Interval', 'Интервал')}</div>
                         {[15, 30, 60, 120, 300].map(val => (
                           <button
                             key={val}
                             onClick={() => { setPollInterval(val); setCountdown(val); setShowIntervalMenu(false); }}
                             className={menuItem(pollInterval === val, 'sm')}
                           >
-                            {val >= 60 ? `${val/60} Minute${val > 60 ? 's' : ''}` : `${val} Seconds`}
+                            {val >= 60 ? L(`${val/60} Minute${val > 60 ? 's' : ''}`, `${val/60} мин`) : L(`${val} Seconds`, `${val} сек`)}
                           </button>
                         ))}
                     </div>
@@ -1990,8 +1991,8 @@ const AppContent: React.FC = () => {
               <div
                 className="flex items-baseline whitespace-nowrap leading-none"
                 title={dataTimeMs
-                  ? `Данные актуальны на ${formatDataTime(dataTimeMs)} (местное время): время, на которое источник (${dataTimeSource}) отдал данные. Публичные котировки CBOE идут с задержкой около 15 минут.`
-                  : 'Источник не сообщил время своих данных.'}
+                  ? L(`Data as of ${formatDataTime(dataTimeMs)} (local time): the time the source (${dataTimeSource}) says its data is from. Public CBOE quotes are delayed by about 15 minutes.`, `Данные актуальны на ${formatDataTime(dataTimeMs)} (местное время): время, на которое источник (${dataTimeSource}) отдал данные. Публичные котировки CBOE идут с задержкой около 15 минут.`)
+                  : L('The source did not report the time of its data.', 'Источник не сообщил время своих данных.')}
               >
                 <span className={`text-[10px] font-black font-mono tabular-nums ${dataTimeMs ? 'text-slate-100' : 'text-slate-600'}`}>{formatDataTime(dataTimeMs)}</span>
               </div>
@@ -2004,18 +2005,25 @@ const AppContent: React.FC = () => {
 
             {ibkrConnected ? (
                 <div className="flex items-center gap-2 text-emerald-500 text-[9px] font-black uppercase tracking-tighter bg-emerald-500/10 px-4 py-1.5 rounded-full border border-emerald-500/20">
-                    <ShieldCheck className="w-3.5 h-3.5" /> Live Gateway
+                    <ShieldCheck className="w-3.5 h-3.5" /> {L('Live Gateway', 'Шлюз подключён')}
                 </div>
             ) : (
                 <div className="flex items-center gap-2 text-slate-600 text-[9px] font-black uppercase tracking-tighter bg-slate-900 px-4 py-1.5 rounded-full border border-slate-800">
-                    <WifiOff className="w-3.5 h-3.5" /> Standard Feed
+                    <WifiOff className="w-3.5 h-3.5" /> {L('Standard Feed', 'Без шлюза')}
                 </div>
             )}
+
+            {/* Interface language: the choice reloads every window of the app */}
+            <div className="flex items-center rounded-full border border-slate-800 bg-slate-950 p-0.5 text-[9px] font-black" title={L('Interface language', 'Язык интерфейса')}>
+                {(['ru', 'en'] as const).map(code => (
+                    <button key={code} onClick={() => setLang(code)} className={`rounded-full px-2 py-0.5 uppercase tracking-wider transition-colors ${LANG === code ? 'bg-amber-500 text-slate-950' : 'text-slate-500 hover:text-slate-200'}`}>{code}</button>
+                ))}
+            </div>
 
             {/* Font Size Controls - Moved to far right */}
             <div className="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded-full px-2 py-1 ml-2">
                 <button onClick={() => setUiScale(s => Math.max(0.7, s - 0.05))} className="text-slate-500 hover:text-white transition-colors"><MinusCircle className="w-3.5 h-3.5" /></button>
-                <button onClick={() => setUiScale(1)} className="text-slate-600 hover:text-white transition-colors" title="Reset Scale">
+                <button onClick={() => setUiScale(1)} className="text-slate-600 hover:text-white transition-colors" title={L('Reset Scale', 'Сбросить масштаб')}>
                     <Type className="w-3.5 h-3.5" />
                 </button>
                 <button onClick={() => setUiScale(s => Math.min(1.5, s + 0.05))} className="text-slate-500 hover:text-white transition-colors"><PlusCircle className="w-3.5 h-3.5" /></button>
@@ -2057,7 +2065,7 @@ const AppContent: React.FC = () => {
                 {/* Tabs: the risk profile and the analytics tools (formerly the TOOLS menu) */}
                 <div className="bg-slate-900 border-b border-slate-800 flex items-stretch justify-between">
                      <div className="flex items-stretch overflow-x-auto custom-scrollbar">
-                        {([['risk', 'Risk Profile'], ['strategies', 'Strategies'], ...TOOLS, ['settings', 'Settings']] as ReadonlyArray<readonly [string, string]>).map(([key, label]) => {
+                        {([['risk', L('Risk Profile', 'Профиль риска')], ['strategies', L('Strategies', 'Стратегии')], ...TOOLS, ['settings', L('Settings', 'Настройки')]] as ReadonlyArray<readonly [string, string]>).map(([key, label]) => {
                           const active = analysisTab === key;
                           return (
                             <button
@@ -2078,7 +2086,7 @@ const AppContent: React.FC = () => {
                           <button
                             onClick={() => void openAnalyticsWindow(analysisTab, symbol ? { symbol } : {})}
                             className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-amber-500"
-                            title="Open this tool in its own window"
+                            title={L('Open this tool in its own window', 'Открыть инструмент в отдельном окне')}
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                           </button>
@@ -2086,7 +2094,7 @@ const AppContent: React.FC = () => {
                         <button
                           onClick={() => setIsChartExpanded(!isChartExpanded)}
                           className="rounded p-1 text-slate-500 hover:bg-slate-800 hover:text-slate-200"
-                          title={isChartExpanded ? 'Collapse' : 'Expand'}
+                          title={isChartExpanded ? L('Collapse', 'Свернуть') : L('Expand', 'Развернуть')}
                         >
                           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isChartExpanded ? 'rotate-180' : ''}`} />
                         </button>
@@ -2094,7 +2102,7 @@ const AppContent: React.FC = () => {
                 </div>
 
                 {isChartExpanded && analysisTab === 'strategies' && (
-                    <React.Suspense fallback={<div className="flex items-center gap-2 p-6 text-[10px] text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Каталог стратегий…</div>}>
+                    <React.Suspense fallback={<div className="flex items-center gap-2 p-6 text-[10px] text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> {L('Strategy catalog…', 'Каталог стратегий…')}</div>}>
                         <StrategyCatalog
                             symbol={selectedSymbol}
                             scope={`${selectedSymbol}|${dataSource}`}
@@ -2118,7 +2126,7 @@ const AppContent: React.FC = () => {
                         {/* Chart Controls */}
                         <div className="bg-slate-900/40 border border-slate-800/50 rounded-lg p-3 flex flex-wrap items-center gap-x-8 gap-y-3">
                             {/* Active portfolio: every control in this header acts on it */}
-                            <div className="grid grid-cols-2 gap-1" title="Portfolio the controls of this header act on. Each portfolio keeps its own days, IV, prob range, curves, expiration and model.">
+                            <div className="grid grid-cols-2 gap-1" title={L('Portfolio the controls of this header act on. Each portfolio keeps its own days, IV, prob range, curves, expiration and model.', 'Портфель, к которому относятся настройки этой панели. У каждого портфеля свои дни, IV, диапазон вероятности, кривые, экспирация и модель.')}>
                                 {PORTFOLIO_IDS.map(id => {
                                     const present = portfolioIds.includes(id) || (id === 1 && portfolioIds.length === 0);
                                     return (
@@ -2126,7 +2134,7 @@ const AppContent: React.FC = () => {
                                             key={id}
                                             onClick={() => switchPortfolio(id)}
                                             disabled={!present}
-                                            title={present ? `Portfolio ${id}` : `Portfolio ${id} has no legs`}
+                                            title={present ? L(`Portfolio ${id}`, `Портфель ${id}`) : L(`Portfolio ${id} has no legs`, `В портфеле ${id} нет ног`)}
                                             className={`min-w-[30px] rounded border px-1.5 py-0.5 text-[9px] font-black leading-none transition-colors disabled:cursor-default disabled:opacity-25 ${id === activePf ? 'text-slate-950' : 'bg-slate-950 text-slate-400 hover:text-slate-100'}`}
                                             style={id === activePf ? { background: PORTFOLIO_COLORS[id], borderColor: PORTFOLIO_COLORS[id] } : { borderColor: `${PORTFOLIO_COLORS[id]}66` }}
                                         >
@@ -2136,12 +2144,12 @@ const AppContent: React.FC = () => {
                                 })}
                             </div>
                             <div className="flex flex-col gap-2 min-w-[140px] flex-1 max-w-xs">
-                                <div className="flex justify-between items-center"><label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Days to Expiration (T+)</label><span className="text-[12px] font-bold text-amber-500 font-mono tabular-nums">{scenarioDTE} Days</span></div>
+                                <div className="flex justify-between items-center"><label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{L('Days to Expiration (T+)', 'Дней до экспирации (T+)')}</label><span className="text-[12px] font-bold text-amber-500 font-mono tabular-nums">{scenarioDTE} {L('Days', 'дн.')}</span></div>
                                 <div className="flex items-center gap-2">
                                     <button
                                         onClick={() => setScenarioDTE(baseDTE)}
                                         className="text-slate-500 hover:text-amber-500 transition-colors p-1 hover:bg-slate-800 rounded"
-                                        title={`Reset to Current DTE (${baseDTE} days)`}
+                                        title={L(`Reset to Current DTE (${baseDTE} days)`, `Вернуть текущий DTE (${baseDTE} дн.)`)}
                                     >
                                         <Clock className="w-3.5 h-3.5" />
                                     </button>
@@ -2149,12 +2157,12 @@ const AppContent: React.FC = () => {
                                 </div>
                             </div>
                             <div className="flex flex-col gap-2 min-w-[140px] flex-1 max-w-xs">
-                                <div className="flex justify-between items-center"><label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Scenario IV Shift</label><span className="text-[12px] font-bold text-amber-500 font-mono tabular-nums">{scenarioIV.toFixed(1)}%</span></div>
+                                <div className="flex justify-between items-center"><label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{L('Scenario IV Shift', 'Сценарий IV')}</label><span className="text-[12px] font-bold text-amber-500 font-mono tabular-nums">{scenarioIV.toFixed(1)}%</span></div>
                                 <div className="flex items-center gap-2">
                                     <button
                                         onClick={() => setScenarioIV(market.iv)}
                                         className="text-slate-500 hover:text-amber-500 transition-colors p-1 hover:bg-slate-800 rounded"
-                                        title={`Reset to Market IV (${market.iv.toFixed(1)}%)`}
+                                        title={L(`Reset to Market IV (${market.iv.toFixed(1)}%)`, `Вернуть IV рынка (${market.iv.toFixed(1)}%)`)}
                                     >
                                         <Activity className="w-3.5 h-3.5" />
                                     </button>
@@ -2199,7 +2207,7 @@ const AppContent: React.FC = () => {
                 >
                      <div className="flex items-center gap-5">
                          <Briefcase className="w-4 h-4 text-slate-400" />
-                         <span className="text-[10px] font-black uppercase text-slate-400 tracking-[0.25em]">Portfolio Composition</span>
+                         <span className="text-[10px] font-black uppercase text-slate-400 tracking-[0.25em]">{L('Portfolio Composition', 'Состав портфеля')}</span>
                          <input
                              type="file"
                              ref={fileInputRef}
@@ -2209,13 +2217,13 @@ const AppContent: React.FC = () => {
                              onClick={(e) => e.stopPropagation()}
                          />
                          <div className="flex gap-2">
-                             <button onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }} className="ml-2 text-slate-500 hover:text-amber-500 transition-colors" title="Import Portfolio from File">
+                             <button onClick={(e) => { e.stopPropagation(); fileInputRef.current?.click(); }} className="ml-2 text-slate-500 hover:text-amber-500 transition-colors" title={L('Import Portfolio from File', 'Импорт портфеля из файла')}>
                                  <Download className="w-3.5 h-3.5" />
                              </button>
-                             <button onClick={(e) => { e.stopPropagation(); handleExportPortfolio(); }} className="text-slate-500 hover:text-amber-500 transition-colors" title="Export Portfolio to File">
+                             <button onClick={(e) => { e.stopPropagation(); handleExportPortfolio(); }} className="text-slate-500 hover:text-amber-500 transition-colors" title={L('Export Portfolio to File', 'Экспорт портфеля в файл')}>
                                  <Upload className="w-3.5 h-3.5" />
                              </button>
-                             <button onClick={(e) => { e.stopPropagation(); handleCopyPortfolio(); }} className="text-slate-500 hover:text-amber-500 transition-colors" title="Copy Portfolio to Clipboard">
+                             <button onClick={(e) => { e.stopPropagation(); handleCopyPortfolio(); }} className="text-slate-500 hover:text-amber-500 transition-colors" title={L('Copy Portfolio to Clipboard', 'Копировать портфель в буфер обмена')}>
                                  <Save className="w-3.5 h-3.5" />
                              </button>
                          </div>
@@ -2225,19 +2233,19 @@ const AppContent: React.FC = () => {
                         <button
                             onClick={(e) => { e.stopPropagation(); recordToJournal(legGroups.map(g => g.id)); }}
                             disabled={!legs.some(l => l.isActive)}
-                            title={groupedTable ? 'Record every portfolio in the Journal — one open trade per portfolio (the book icon in a portfolio row records just that one)' : 'Record this position in the Journal as an open trade'}
+                            title={groupedTable ? L('Record every portfolio in the Journal — one open trade per portfolio (the book icon in a portfolio row records just that one)', 'Записать все портфели в журнал — по одной открытой сделке на портфель (иконка книги в строке портфеля записывает только его)') : L('Record this position in the Journal as an open trade', 'Записать позицию в журнал как открытую сделку')}
                             className="text-[9px] font-black text-sky-400 border border-sky-500/10 px-3 py-1.5 rounded-lg hover:bg-sky-500/5 transition-colors uppercase flex items-center gap-1 disabled:opacity-40"
                         >
-                            <BookMarked className="w-3 h-3" /> JOURNAL
+                            <BookMarked className="w-3 h-3" /> {L('JOURNAL', 'ЖУРНАЛ')}
                         </button>
-                        <button onClick={(e) => { e.stopPropagation(); handleAddStock(); }} disabled={currentSpot === null} title={currentSpot === null ? 'A stock leg is entered at the current price — press Refresh to fetch one' : 'Add 100 shares at the current price'} className="text-[9px] font-black text-amber-500 border border-amber-500/10 px-4 py-1.5 rounded-lg hover:bg-amber-500/5 transition-colors uppercase flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed">
-                            <Plus className="w-3 h-3" /> STOCK
+                        <button onClick={(e) => { e.stopPropagation(); handleAddStock(); }} disabled={currentSpot === null} title={currentSpot === null ? L('A stock leg is entered at the current price — press Refresh to fetch one', 'Акции добавляются по текущей цене — нажмите обновление, чтобы её получить') : L('Add 100 shares at the current price', 'Добавить 100 акций по текущей цене')} className="text-[9px] font-black text-amber-500 border border-amber-500/10 px-4 py-1.5 rounded-lg hover:bg-amber-500/5 transition-colors uppercase flex items-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed">
+                            <Plus className="w-3 h-3" /> {L('STOCK', 'АКЦИИ')}
                         </button>
-                        <button onClick={(e) => { e.stopPropagation(); setShowAiPrompt(true); }} disabled={!legs.some(l => l.isActive)} title={'Готовый запрос к ИИ по позиции и рынку: скопируйте его в ChatGPT, Claude или Gemini' + (currentSpot === null ? ' (нет текущей цены — греки и сценарии не войдут; нажмите Refresh)' : '')} className="text-[9px] font-black text-emerald-400 hover:text-emerald-300 border border-emerald-500/10 px-4 py-1.5 rounded-lg flex items-center gap-2 bg-emerald-500/5 disabled:opacity-40">
+                        <button onClick={(e) => { e.stopPropagation(); setShowAiPrompt(true); }} disabled={!legs.some(l => l.isActive)} title={L('A ready prompt about the position and the market for an AI: copy it into ChatGPT, Claude or Gemini', 'Готовый запрос к ИИ по позиции и рынку: скопируйте его в ChatGPT, Claude или Gemini') + (currentSpot === null ? L(' (no current price — greeks and scenarios are left out; press Refresh)', ' (нет текущей цены — греки и сценарии не войдут; нажмите обновление)') : '')} className="text-[9px] font-black text-emerald-400 hover:text-emerald-300 border border-emerald-500/10 px-4 py-1.5 rounded-lg flex items-center gap-2 bg-emerald-500/5 disabled:opacity-40">
                             <Zap className="w-3.5 h-3.5" />
-                            AI ANALYSIS
+                            {L('AI ANALYSIS', 'ИИ-АНАЛИЗ')}
                         </button>
-                        <button onClick={(e) => { e.stopPropagation(); setLegs([]); }} className="text-[9px] font-black text-rose-500 border border-rose-500/10 px-4 py-1.5 rounded-lg hover:bg-rose-500/5 transition-colors uppercase">DELETE ALL</button>
+                        <button onClick={(e) => { e.stopPropagation(); setLegs([]); }} className="text-[9px] font-black text-rose-500 border border-rose-500/10 px-4 py-1.5 rounded-lg hover:bg-rose-500/5 transition-colors uppercase">{L('DELETE ALL', 'УДАЛИТЬ ВСЁ')}</button>
                         <ChevronDown className={`w-3.5 h-3.5 text-slate-500 transition-transform ${isPortfolioExpanded ? 'rotate-180' : ''}`} />
                      </div>
                 </div>
@@ -2248,19 +2256,19 @@ const AppContent: React.FC = () => {
                             <thead className="sticky top-0 z-20 bg-slate-950 text-slate-500 uppercase font-black border-b border-slate-800 shadow-md">
                                 <tr>
                                     <th className="px-2 py-1 w-px text-center align-middle">
-                                        <Checkbox checked={allActive} onChange={toggleAll} title={allActive ? 'Turn all legs off' : 'Turn all legs on'} />
+                                        <Checkbox checked={allActive} onChange={toggleAll} title={allActive ? L('Turn all legs off', 'Выключить все ноги') : L('Turn all legs on', 'Включить все ноги')} />
                                     </th>
-                                    <th className="px-1 py-1 w-px text-left" title="Portfolio 1–4">Pf</th>
-                                    <th className="px-2 py-1 w-px text-left">Side</th>
-                                    <th className="px-2 py-1 w-px text-center">Qty</th>
-                                    <th className="px-2 py-1 w-px text-left">Exp</th>
-                                    <th className="px-2 py-1 w-px text-center">Strike</th>
-                                    <th className="px-2 py-1 w-px text-left">Type</th>
+                                    <th className="px-1 py-1 w-px text-left" title={L('Portfolio 1–4', 'Портфель 1–4')}>Pf</th>
+                                    <th className="px-2 py-1 w-px text-left">{L('Side', 'Сторона')}</th>
+                                    <th className="px-2 py-1 w-px text-center">{L('Qty', 'Кол-во')}</th>
+                                    <th className="px-2 py-1 w-px text-left">{L('Exp', 'Эксп.')}</th>
+                                    <th className="px-2 py-1 w-px text-center">{L('Strike', 'Страйк')}</th>
+                                    <th className="px-2 py-1 w-px text-left">{L('Type', 'Тип')}</th>
                                     <th className="px-2 py-1 w-px text-center">IV</th>
                                     <th className="px-2 py-1 w-px text-right text-amber-600">Theo</th>
-                                    <th className="px-2 py-1 w-px text-right">Price</th>
+                                    <th className="px-2 py-1 w-px text-right">{L('Price', 'Цена')}</th>
                                     <th className="px-1 py-1 w-px"></th>
-                                    <th className="px-2 py-1 w-px text-right text-blue-400">Pos Cost</th>
+                                    <th className="px-2 py-1 w-px text-right text-blue-400">{L('Pos Cost', 'Стоимость')}</th>
                                     <th className="px-2 py-1 w-px text-right text-slate-400">Delta</th>
                                     <th className="px-2 py-1 w-px text-right text-slate-400">Theta</th>
                                     <th className="px-2 py-1 w-px text-right text-slate-400">Vega</th>
@@ -2272,8 +2280,8 @@ const AppContent: React.FC = () => {
                                 {legs.length > 0 && (
                                     <tr className="bg-slate-900 border-b border-slate-800 font-bold text-slate-300 [&>td]:whitespace-nowrap">
                                         <td className="px-2 py-1 text-center align-middle text-amber-500"><Activity className="w-3.5 h-3.5 block mx-auto" /></td>
-                                        <td colSpan={7} className="px-2 py-1 uppercase tracking-wider text-[11px] font-black">TOTAL {market.symbol} {groupedTable ? 'ALL PORTFOLIOS' : 'PORTFOLIO'}</td>
-                                        <td className="px-2 py-1 text-right text-amber-600 font-mono tabular-nums" title={portfolioTotals.risk ? undefined : 'No current price: theoretical value is not available'}>{portfolioTotals.risk ? formatNumber(portfolioTotals.risk.tUnitTheo, 2) : '—'}</td>
+                                        <td colSpan={7} className="px-2 py-1 uppercase tracking-wider text-[11px] font-black">{L('TOTAL', 'ИТОГО')} {market.symbol} {groupedTable ? L('ALL PORTFOLIOS', 'ВСЕ ПОРТФЕЛИ') : L('PORTFOLIO', 'ПОРТФЕЛЬ')}</td>
+                                        <td className="px-2 py-1 text-right text-amber-600 font-mono tabular-nums" title={portfolioTotals.risk ? undefined : L('No current price: theoretical value is not available', 'Нет текущей цены: теоретическая стоимость недоступна')}>{portfolioTotals.risk ? formatNumber(portfolioTotals.risk.tUnitTheo, 2) : '—'}</td>
                                         <td className="px-2 py-1 text-right text-slate-200 font-mono tabular-nums">{formatNumber(portfolioTotals.tUnitPrice, 2)}</td>
                                         <td className="px-2 py-1"></td>
                                         <td className="px-2 py-1 text-right text-blue-400 font-mono tabular-nums">{formatNumber(portfolioTotals.tCost, 0)}</td>
@@ -2292,13 +2300,13 @@ const AppContent: React.FC = () => {
                                     <tbody key={`pf-${group.id}`} className="divide-y divide-slate-800/20 font-mono text-[12px]">
                                         <tr className="bg-slate-900/70 font-bold text-slate-300 [&>td]:whitespace-nowrap" style={{ borderTop: `2px solid ${color}` }}>
                                             <td className="px-2 py-1 text-center align-middle">
-                                                <Checkbox checked={groupOn} onChange={() => toggleGroup(group.id)} title={groupOn ? `Turn portfolio ${group.id} off` : `Turn portfolio ${group.id} on`} />
+                                                <Checkbox checked={groupOn} onChange={() => toggleGroup(group.id)} title={groupOn ? L(`Turn portfolio ${group.id} off`, `Выключить портфель ${group.id}`) : L(`Turn portfolio ${group.id} on`, `Включить портфель ${group.id}`)} />
                                             </td>
                                             <td colSpan={7} className="px-2 py-1 font-sans uppercase tracking-wider text-[11px] font-black" style={{ color }}>
-                                                Portfolio {group.id} <span className="text-slate-500 normal-case font-bold">· {group.legs.length} {group.legs.length === 1 ? 'leg' : 'legs'}</span>
-                                                <button onClick={() => recordToJournal([group.id])} title={`Record portfolio ${group.id} in the Journal as an open trade`} className="ml-2 align-middle text-slate-500 hover:text-amber-500"><BookMarked className="inline h-3.5 w-3.5" /></button>
+                                                {L('Portfolio', 'Портфель')} {group.id} <span className="text-slate-500 normal-case font-bold">· {group.legs.length} {L(group.legs.length === 1 ? 'leg' : 'legs', group.legs.length === 1 ? 'нога' : group.legs.length < 5 ? 'ноги' : 'ног')}</span>
+                                                <button onClick={() => recordToJournal([group.id])} title={L(`Record portfolio ${group.id} in the Journal as an open trade`, `Записать портфель ${group.id} в журнал как открытую сделку`)} className="ml-2 align-middle text-slate-500 hover:text-amber-500"><BookMarked className="inline h-3.5 w-3.5" /></button>
                                             </td>
-                                            <td className="px-2 py-1 text-right text-amber-600 font-mono tabular-nums" title={group.totals.risk ? undefined : 'No current price: theoretical value is not available'}>{group.totals.risk ? formatNumber(group.totals.risk.tUnitTheo, 2) : '—'}</td>
+                                            <td className="px-2 py-1 text-right text-amber-600 font-mono tabular-nums" title={group.totals.risk ? undefined : L('No current price: theoretical value is not available', 'Нет текущей цены: теоретическая стоимость недоступна')}>{group.totals.risk ? formatNumber(group.totals.risk.tUnitTheo, 2) : '—'}</td>
                                         <td className="px-2 py-1 text-right text-slate-200 font-mono tabular-nums">{formatNumber(group.totals.tUnitPrice, 2)}</td>
                                         <td className="px-2 py-1"></td>
                                         <td className="px-2 py-1 text-right text-blue-400 font-mono tabular-nums">{formatNumber(group.totals.tCost, 0)}</td>
@@ -2324,7 +2332,7 @@ const AppContent: React.FC = () => {
             {/* Strategy Slices Table */}
             <div className="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden shrink-0 shadow-lg flex flex-col">
                 <div className="bg-slate-900 px-4 py-1.5 border-b border-slate-800 flex justify-between items-center cursor-pointer hover:bg-slate-800/80 transition-colors" onClick={() => setIsSlicesExpanded(!isSlicesExpanded)}>
-                     <div className="flex items-center gap-2"><Layers className="w-4 h-4 text-slate-500" /><span className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em]">Strategy Slices</span></div>
+                     <div className="flex items-center gap-2"><Layers className="w-4 h-4 text-slate-500" /><span className="text-[10px] font-black uppercase text-slate-400 tracking-[0.2em]">{L('Strategy Slices', 'Срезы стратегии')}</span></div>
                      <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -2333,20 +2341,20 @@ const AppContent: React.FC = () => {
                         const target = currentSpot ?? Math.round((chartDomain[0] + chartDomain[1]) / 2);
                         setPriceSlices([...priceSlices, target]);
                       }}
-                      title={currentSpot === null ? 'Add a slice in the middle of the chart (no current price yet)' : 'Add a slice at the current price'}
+                      title={currentSpot === null ? L('Add a slice in the middle of the chart (no current price yet)', 'Добавить срез в середине графика (текущей цены ещё нет)') : L('Add a slice at the current price', 'Добавить срез по текущей цене')}
                       className="text-[9px] text-amber-500 hover:text-amber-400 font-black uppercase tracking-widest px-3 py-1 bg-amber-500/5 border border-amber-500/20 rounded-lg"
-                    >+ NEW SLICE</button>
+                    >{L('+ NEW SLICE', '+ НОВЫЙ СРЕЗ')}</button>
                 </div>
                 {isSlicesExpanded && (
                   <div className="overflow-x-auto">
                     <table className="w-full text-[12px] border-collapse">
                         <thead className="bg-slate-950 text-slate-500 text-[8px] uppercase font-black">
                             <tr>
-                                <th className="px-2 py-1 text-left w-12" title="Portfolio an automatic slice belongs to (its strike or break-even); — for a slice set by hand">Pf</th>
-                                <th className="px-2 py-1 text-left w-20">Target</th>
-                                <th className="px-2 py-1 text-left text-amber-600 w-20">% Off</th>
-                                <th className="px-2 py-1 text-right">P/L Now</th>
-                                <th className="px-2 py-1 text-right">P/L Exp</th>
+                                <th className="px-2 py-1 text-left w-12" title={L('Portfolio an automatic slice belongs to (its strike or break-even); — for a slice set by hand', 'Портфель автоматического среза (его страйк или точка безубыточности); — для среза, заданного вручную')}>Pf</th>
+                                <th className="px-2 py-1 text-left w-20">{L('Target', 'Цена')}</th>
+                                <th className="px-2 py-1 text-left text-amber-600 w-20">{L('% Off', '% от цены')}</th>
+                                <th className="px-2 py-1 text-right">{L('P/L Now', 'P/L сейчас')}</th>
+                                <th className="px-2 py-1 text-right">{L('P/L Exp', 'P/L на эксп.')}</th>
                                 <th className="px-2 py-1 text-right text-slate-400">Delta</th>
                                 <th className="px-2 py-1 text-right text-slate-400">Gamma</th>
                                 <th className="px-2 py-1 text-right text-slate-400">Theta</th>
@@ -2357,10 +2365,10 @@ const AppContent: React.FC = () => {
                         <tbody className="divide-y divide-slate-800/30">
                             {/* Read-only current-price row (not a slice: not editable, not saved) */}
                             {spotSliceRow && (
-                                <tr className="bg-amber-500/[0.06] border-l-2 border-l-amber-500 font-mono tabular-nums text-[12px]" title="Current market price — read only">
+                                <tr className="bg-amber-500/[0.06] border-l-2 border-l-amber-500 font-mono tabular-nums text-[12px]" title={L('Current market price — read only', 'Текущая рыночная цена — только чтение')}>
                                     <td className="px-2 py-1" />
                                     <td className="px-2 py-1 text-right text-amber-400 font-bold whitespace-nowrap">
-                                        <span className="mr-1.5 text-[8px] font-black uppercase tracking-widest text-amber-600">Spot</span>
+                                        <span className="mr-1.5 text-[8px] font-black uppercase tracking-widest text-amber-600">{L('Spot', 'Цена')}</span>
                                         {spotSliceRow.price.toFixed(2)}
                                     </td>
                                     <td className="px-2 py-1 text-right text-amber-600/70 font-bold">0.00<span className="text-[10px] text-slate-500 font-bold">%</span></td>
@@ -2370,16 +2378,16 @@ const AppContent: React.FC = () => {
                                     <td className="px-2 py-1 text-right text-slate-400">{spotSliceRow.greeks.gamma.toFixed(3)}</td>
                                     <td className="px-2 py-1 text-right text-slate-400">{spotSliceRow.greeks.theta.toFixed(1)}</td>
                                     <td className="px-2 py-1 text-right text-slate-400">{spotSliceRow.greeks.vega.toFixed(1)}</td>
-                                    <td className="px-2 py-1 text-center text-[8px] font-black uppercase tracking-widest text-amber-700/70 select-none">Now</td>
+                                    <td className="px-2 py-1 text-center text-[8px] font-black uppercase tracking-widest text-amber-700/70 select-none">{L('Now', 'Сейчас')}</td>
                                 </tr>
                             )}
                             {!spotSliceRow && (
                                 <tr
                                   className="bg-slate-900/60 border-l-2 border-l-slate-700"
-                                  title="No current price for this symbol and source yet: nothing is shown at a previous price."
+                                  title={L('No current price for this symbol and source yet: nothing is shown at a previous price.', 'Для этого тикера и источника ещё нет текущей цены: по прежней цене ничего не показывается.')}
                                 >
                                     <td className="px-2 py-1" />
-                                    <td className="px-2 py-1 text-right text-[9px] font-black uppercase tracking-widest text-slate-500 whitespace-nowrap">No data</td>
+                                    <td className="px-2 py-1 text-right text-[9px] font-black uppercase tracking-widest text-slate-500 whitespace-nowrap">{L('No data', 'Нет данных')}</td>
                                     {Array.from({ length: 7 }, (_, i) => (
                                       <td key={i} className="px-2 py-1 text-right text-slate-600 font-mono tabular-nums">—</td>
                                     ))}
@@ -2394,7 +2402,7 @@ const AppContent: React.FC = () => {
 
                                 return (
                                     <tr key={idx} className="hover:bg-slate-900/50 transition-colors font-mono tabular-nums group text-[12px]">
-                                        <td className="px-2 py-1 whitespace-nowrap text-[11px] font-black" title={sliceOwners[sliceKey(slice)] ? 'Automatic slice: strike or break-even of this portfolio' : 'Slice set by hand'}>
+                                        <td className="px-2 py-1 whitespace-nowrap text-[11px] font-black" title={sliceOwners[sliceKey(slice)] ? L('Automatic slice: strike or break-even of this portfolio', 'Автоматический срез: страйк или точка безубыточности портфеля') : L('Slice set by hand', 'Срез задан вручную')}>
                                             {sliceOwners[sliceKey(slice)]
                                               ? sliceOwners[sliceKey(slice)].map((id, i) => <span key={id} style={{ color: PORTFOLIO_COLORS[id] }}>{i ? ', ' : ''}P{id}</span>)
                                               : <span className="text-slate-600">—</span>}
@@ -2412,7 +2420,7 @@ const AppContent: React.FC = () => {
                                                 {offset === null ? (
                                                     <span
                                                       className="text-[10px] font-bold text-slate-600"
-                                                      title="Percentage targets need a current price — press Refresh"
+                                                      title={L('Percentage targets need a current price — press Refresh', 'Для процентов нужна текущая цена — нажмите обновление')}
                                                     >—</span>
                                                 ) : (
                                                     <NumberInput
@@ -2446,12 +2454,12 @@ const AppContent: React.FC = () => {
       <footer className="border-t border-slate-900 bg-slate-950 px-6 py-2 flex justify-between text-[10px] text-slate-600 font-black uppercase tracking-widest shrink-0">
         <div className="flex gap-10 items-center">
             <span className="text-slate-700 opacity-50">REL: {APP_VERSION}</span>
-            <span className="flex items-center gap-2 font-black text-[9px]"><div className={`w-1.5 h-1.5 rounded-full ${syncError ? 'bg-red-500 shadow-lg shadow-red-500/50' : 'bg-emerald-500 shadow-lg shadow-emerald-500/50'}`} /> {syncError ? 'SYNC DISRUPTION' : 'REALTIME LINK STABLE'}</span>
-            <span className="text-amber-600/40 text-[9px] tracking-tighter">Source Identity: {realChainData?.source || 'Public Hub'}</span>
+            <span className="flex items-center gap-2 font-black text-[9px]"><div className={`w-1.5 h-1.5 rounded-full ${syncError ? 'bg-red-500 shadow-lg shadow-red-500/50' : 'bg-emerald-500 shadow-lg shadow-emerald-500/50'}`} /> {syncError ? L('SYNC DISRUPTION', 'СБОЙ СИНХРОНИЗАЦИИ') : L('REALTIME LINK STABLE', 'СОЕДИНЕНИЕ В НОРМЕ')}</span>
+            <span className="text-amber-600/40 text-[9px] tracking-tighter">{L('Source', 'Источник')}: {realChainData?.source || L('Public Hub', 'Публичный')}</span>
         </div>
         <div className="flex gap-12 font-mono text-[12px] tabular-nums">
-            <span className="flex items-center gap-2" title={currentGreeks ? undefined : 'No current price: position Greeks are not available'}><span className="text-slate-700 text-[8px] uppercase font-black tracking-tighter font-sans">Delta</span> <span className={currentGreeks ? (currentGreeks.delta >= 0 ? 'text-emerald-500' : 'text-rose-500') : 'text-slate-600'}>{currentGreeks ? currentGreeks.delta.toFixed(2) : '—'}</span></span>
-            <span className="flex items-center gap-2" title={currentGreeks ? undefined : 'No current price: position Greeks are not available'}><span className="text-slate-700 text-[8px] uppercase font-black tracking-tighter font-sans">Theta</span> <span className={currentGreeks ? (currentGreeks.theta >= 0 ? 'text-emerald-500' : 'text-rose-500') : 'text-slate-600'}>{currentGreeks ? currentGreeks.theta.toFixed(2) : '—'}</span></span>
+            <span className="flex items-center gap-2" title={currentGreeks ? undefined : L('No current price: position Greeks are not available', 'Нет текущей цены: греки позиции недоступны')}><span className="text-slate-700 text-[8px] uppercase font-black tracking-tighter font-sans">Delta</span> <span className={currentGreeks ? (currentGreeks.delta >= 0 ? 'text-emerald-500' : 'text-rose-500') : 'text-slate-600'}>{currentGreeks ? currentGreeks.delta.toFixed(2) : '—'}</span></span>
+            <span className="flex items-center gap-2" title={currentGreeks ? undefined : L('No current price: position Greeks are not available', 'Нет текущей цены: греки позиции недоступны')}><span className="text-slate-700 text-[8px] uppercase font-black tracking-tighter font-sans">Theta</span> <span className={currentGreeks ? (currentGreeks.theta >= 0 ? 'text-emerald-500' : 'text-rose-500') : 'text-slate-600'}>{currentGreeks ? currentGreeks.theta.toFixed(2) : '—'}</span></span>
         </div>
       </footer>
     </div>

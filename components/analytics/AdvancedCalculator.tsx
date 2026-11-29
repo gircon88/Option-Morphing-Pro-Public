@@ -10,14 +10,15 @@ import ToolShell from './ToolShell';
 import { useMarketWorkspace } from './useMarketWorkspace';
 import { Chip, Field, INPUT, LABEL, Panel, Stat, fmt, signed, useRememberedExpiration } from './toolUi';
 import { usePersistentState } from '../usePersistentState';
+import { L } from '../../i18n';
 
 type Source = 'board' | 'manual';
 const SPOT_STEPS = [-10, -7.5, -5, -2.5, 0, 2.5, 5, 7.5, 10];
 const TIME_STEPS = [0, 0.25, 0.5, 0.75, 1];
 
 const ADV_LABELS: Record<string, string> = {
-  vanna: 'Vanna · Δ per vol pt', vomma: 'Vomma · vega per vol pt', charm: 'Charm · Δ per day', speed: 'Speed · Γ per $1',
-  zomma: 'Zomma · Γ per vol pt', color: 'Color · Γ per day', dvegaDtime: 'Veta · vega per day', ultima: 'Ultima',
+  vanna: L('Vanna · Δ per vol pt', 'Vanna · Δ на 1 п. IV'), vomma: L('Vomma · vega per vol pt', 'Vomma · vega на 1 п. IV'), charm: L('Charm · Δ per day', 'Charm · Δ в день'), speed: L('Speed · Γ per $1', 'Speed · Γ на $1'),
+  zomma: L('Zomma · Γ per vol pt', 'Zomma · Γ на 1 п. IV'), color: L('Color · Γ per day', 'Color · Γ в день'), dvegaDtime: L('Veta · vega per day', 'Veta · vega в день'), ultima: 'Ultima',
 };
 
 const AdvancedCalculator: React.FC = () => {
@@ -97,9 +98,9 @@ const AdvancedCalculator: React.FC = () => {
   const fromBoard = source === 'board';
 
   return (
-    <ToolShell title="Option Calculator" subtitle="Price, implied vol, probabilities and what-if table" symbol={workspace.symbol} onSymbolCommit={workspace.setSymbol} onRefresh={workspace.refresh} loading={workspace.loading}>
+    <ToolShell title={L('Option Calculator', 'Опционный калькулятор')} subtitle={L('Price, implied vol, probabilities and what-if table', 'Цена, подразумеваемая волатильность, вероятности и таблица «что если»')} symbol={workspace.symbol} onSymbolCommit={workspace.setSymbol} onRefresh={workspace.refresh} loading={workspace.loading}>
       <div className="grid gap-3 xl:grid-cols-[300px_1fr]">
-        <Panel title="Contract" right={<div className="flex gap-1"><Chip on={fromBoard} onClick={() => setSource('board')}>Board</Chip><Chip on={!fromBoard} onClick={() => setSource('manual')}>Manual</Chip></div>}>
+        <Panel title={L('Contract', 'Контракт')} right={<div className="flex gap-1"><Chip on={fromBoard} onClick={() => setSource('board')}>{L('Board', 'Доска')}</Chip><Chip on={!fromBoard} onClick={() => setSource('manual')}>{L('Manual', 'Вручную')}</Chip></div>}>
           <div className="mb-2 grid grid-cols-2 gap-1">
             {([OptionType.CALL, OptionType.PUT] as const).map(value => (
               <button key={value} onClick={() => setType(value)} className={`rounded-md py-1 text-[10px] font-black ${type === value ? (value === OptionType.CALL ? 'bg-emerald-500 text-slate-950' : 'bg-rose-500 text-slate-950') : 'bg-slate-950 text-slate-500'}`}>{value}</button>
@@ -108,51 +109,51 @@ const AdvancedCalculator: React.FC = () => {
           <div className="grid grid-cols-2 gap-2">
             {fromBoard ? (
               <>
-                <Field label="Expiration" className="col-span-2"><Select value={workspace.expiration} onChange={v => void workspace.changeExpiration(v)} options={workspace.expirations.map(e => ({ value: e, label: e, hint: `${daysToExpiration(e)}d` }))} placeholder="—" hintPlacement="right" /></Field>
-                <Field label="Strike"><Select value={String(strike)} onChange={v => setStrike(Number(v))} options={strikes.map(k => ({ value: String(k), label: String(k) }))} placeholder="—" size="compact" /></Field>
-                {numberField('Spot', spot, setSpot, { disabled: true })}
+                <Field label={L('Expiration', 'Экспирация')} className="col-span-2"><Select value={workspace.expiration} onChange={v => void workspace.changeExpiration(v)} options={workspace.expirations.map(e => ({ value: e, label: e, hint: `${daysToExpiration(e)}d` }))} placeholder="—" hintPlacement="right" /></Field>
+                <Field label={L('Strike', 'Страйк')}><Select value={String(strike)} onChange={v => setStrike(Number(v))} options={strikes.map(k => ({ value: String(k), label: String(k) }))} placeholder="—" size="compact" /></Field>
+                {numberField(L('Spot', 'Цена'), spot, setSpot, { disabled: true })}
               </>
             ) : (
               <>
-                {numberField('Spot', spot, setSpot, { min: 0.01 })}
-                {numberField('Strike', strike, setStrike, { min: 0.01 })}
+                {numberField(L('Spot', 'Цена'), spot, setSpot, { min: 0.01 })}
+                {numberField(L('Strike', 'Страйк'), strike, setStrike, { min: 0.01 })}
                 {numberField('DTE', dte, v => setDte(Math.max(0, Math.round(v))), { decimals: 0, min: 0 })}
               </>
             )}
             {numberField('IV %', iv, setIv, { min: 0.1 })}
             {numberField('Bid', bid, setBid, { min: 0 })}
             {numberField('Ask', ask, setAsk, { min: 0 })}
-            {numberField('Rate %', rate, setRate, { min: 0 })}
-            {numberField('Dividend %', dividend, setDividend, { min: 0 })}
-            <Field label="Model" className="col-span-2"><Select value={model} onChange={setModel} options={Object.values(PricingModel).map(value => ({ value, label: value }))} /></Field>
+            {numberField(L('Rate %', 'Ставка %'), rate, setRate, { min: 0 })}
+            {numberField(L('Dividend %', 'Дивиденд %'), dividend, setDividend, { min: 0 })}
+            <Field label={L('Model', 'Модель')} className="col-span-2"><Select value={model} onChange={setModel} options={Object.values(PricingModel).map(value => ({ value, label: value }))} /></Field>
           </div>
-          {fromBoard && <div className="mt-2 text-[9px] text-slate-600">{dte} DTE · IV, bid and ask from the board; edit IV for a what-if.</div>}
+          {fromBoard && <div className="mt-2 text-[9px] text-slate-600">{dte} DTE · {L('IV, bid and ask from the board; edit IV for a what-if.', 'IV, bid и ask с доски; измените IV для сценария «что если».')}</div>}
         </Panel>
 
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
-            <Stat label="Theoretical" value={fmt(result.price, 2)} tone="green" note={`× 100 = ${fmt(result.price * 100, 0)}`} />
-            <Stat label="Market mid" value={fmt(result.mid || null, 2)} note={spreadPct !== null ? `spread ${fmt(spreadPct, 1, '%')}` : 'no bid/ask'} tone={spreadPct !== null && spreadPct > 10 ? 'red' : 'default'} />
-            <Stat label="Theo − mid" value={signed(edge, 2)} tone={edge === null ? 'muted' : edge > 0 ? 'green' : 'red'} note={edge === null ? undefined : edge > 0 ? 'cheap vs model' : 'rich vs model'} />
-            <Stat label="IV bid / mid / ask" value={`${fmt(result.ivBid, 1)} / ${fmt(result.ivMid, 1)} / ${fmt(result.ivAsk, 1)}`} note="implied from the quotes, %" />
-            <Stat label="Delta" value={fmt(result.greeks.delta, 3)} note={`× 100 = ${fmt(result.greeks.delta * 100, 1)} sh`} />
+            <Stat label={L('Theoretical', 'Теоретическая')} value={fmt(result.price, 2)} tone="green" note={`× 100 = ${fmt(result.price * 100, 0)}`} />
+            <Stat label={L('Market mid', 'Рыночный mid')} value={fmt(result.mid || null, 2)} note={spreadPct !== null ? L(`spread ${fmt(spreadPct, 1, '%')}`, `спред ${fmt(spreadPct, 1, '%')}`) : L('no bid/ask', 'нет bid/ask')} tone={spreadPct !== null && spreadPct > 10 ? 'red' : 'default'} />
+            <Stat label="Theo − mid" value={signed(edge, 2)} tone={edge === null ? 'muted' : edge > 0 ? 'green' : 'red'} note={edge === null ? undefined : edge > 0 ? L('cheap vs model', 'дешевле модели') : L('rich vs model', 'дороже модели')} />
+            <Stat label="IV bid / mid / ask" value={`${fmt(result.ivBid, 1)} / ${fmt(result.ivMid, 1)} / ${fmt(result.ivAsk, 1)}`} note={L('implied from the quotes, %', 'из котировок, %')} />
+            <Stat label="Delta" value={fmt(result.greeks.delta, 3)} note={L(`× 100 = ${fmt(result.greeks.delta * 100, 1)} sh`, `× 100 = ${fmt(result.greeks.delta * 100, 1)} акц.`)} />
             <Stat label="Gamma" value={fmt(result.greeks.gamma, 4)} />
-            <Stat label="Theta / day" value={fmt(result.greeks.theta, 3)} tone="red" note={`× 100 = ${fmt(result.greeks.theta * 100, 1)}`} />
-            <Stat label="Vega / vol pt" value={fmt(result.greeks.vega, 3)} note={`× 100 = ${fmt(result.greeks.vega * 100, 1)}`} />
+            <Stat label={L('Theta / day', 'Theta / день')} value={fmt(result.greeks.theta, 3)} tone="red" note={`× 100 = ${fmt(result.greeks.theta * 100, 1)}`} />
+            <Stat label={L('Vega / vol pt', 'Vega / 1 п. IV')} value={fmt(result.greeks.vega, 3)} note={`× 100 = ${fmt(result.greeks.vega * 100, 1)}`} />
             <Stat label="Rho / 1%" value={fmt(result.greeks.rho, 3)} />
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <Stat label="P(ITM) at exp" value={fmt(pItm * 100, 1, '%')} title="Risk-neutral, lognormal at this IV" />
-            <Stat label="P(touch)" value={fmt(pTouch * 100, 1, '%')} title="≈ 2 × P(ITM) for an out-of-the-money strike: chance the price reaches the strike before expiration" />
-            <Stat label="Break-even (long)" value={fmt(breakEven, 2)} note={`at ${fmt(paid, 2)} paid · P ${fmt(pBreakEven * 100, 1, '%')}`} />
-            <Stat label="Expected move" value={`±${fmt(move, 2)}`} note={`${fmt(spot - move, 2)} – ${fmt(spot + move, 2)} · 1σ`} />
+            <Stat label={L('P(ITM) at exp', 'P(ITM) на эксп.')} value={fmt(pItm * 100, 1, '%')} title={L('Risk-neutral, lognormal at this IV', 'Риск-нейтральная, логнормальная при этой IV')} />
+            <Stat label={L('P(touch)', 'P(касания)')} value={fmt(pTouch * 100, 1, '%')} title={L('≈ 2 × P(ITM) for an out-of-the-money strike: chance the price reaches the strike before expiration', '≈ 2 × P(ITM) для страйка вне денег: вероятность, что цена дойдёт до страйка до экспирации')} />
+            <Stat label={L('Break-even (long)', 'Безубыток (покупка)')} value={fmt(breakEven, 2)} note={L(`at ${fmt(paid, 2)} paid · P ${fmt(pBreakEven * 100, 1, '%')}`, `при оплате ${fmt(paid, 2)} · P ${fmt(pBreakEven * 100, 1, '%')}`)} />
+            <Stat label={L('Expected move', 'Ожидаемый ход')} value={`±${fmt(move, 2)}`} note={`${fmt(spot - move, 2)} – ${fmt(spot + move, 2)} · 1σ`} />
           </div>
 
-          <Panel title="What-if: option price by spot and time (long 1)" right={<span className="text-[8px] text-slate-600">green / red: above / below today’s theoretical</span>}>
+          <Panel title={L('What-if: option price by spot and time (long 1)', 'Что если: цена опциона по цене актива и времени (покупка 1)')} right={<span className="text-[8px] text-slate-600">{L('green / red: above / below today’s theoretical', 'зелёный / красный: выше / ниже сегодняшней теоретической')}</span>}>
             <div className="overflow-x-auto">
               <table className="w-full text-right font-mono text-[11px] tabular-nums">
-                <thead className={LABEL}><tr><th className="px-2 py-1 text-left">Spot</th>{TIME_STEPS.map(f => <th key={f} className="px-2">{f === 0 ? 'Today' : f === 1 ? 'Expiry' : `${Math.round(dte * (1 - f))} DTE`}</th>)}</tr></thead>
+                <thead className={LABEL}><tr><th className="px-2 py-1 text-left">{L('Spot', 'Цена')}</th>{TIME_STEPS.map(f => <th key={f} className="px-2">{f === 0 ? L('Today', 'Сегодня') : f === 1 ? L('Expiry', 'Экспирация') : `${Math.round(dte * (1 - f))} DTE`}</th>)}</tr></thead>
                 <tbody>
                   {grid.map(row => (
                     <tr key={row.step} className={`border-b border-slate-800/40 ${row.step === 0 ? 'bg-amber-500/10' : ''}`}>
@@ -166,12 +167,12 @@ const AdvancedCalculator: React.FC = () => {
               </table>
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-3 font-mono text-[11px]">
-              <span className={LABEL}>IV shift</span>
+              <span className={LABEL}>{L('IV shift', 'Сдвиг IV')}</span>
               {ivRow.map(cell => <span key={cell.shift} className={cell.shift === 0 ? 'text-amber-400' : 'text-slate-300'}>{signed(cell.shift, 0)}: {fmt(cell.value, 2)}</span>)}
             </div>
           </Panel>
 
-          <Panel title="Higher-order greeks" right={<Chip on={showAdvanced} onClick={() => setShowAdvanced(s => !s)}>{showAdvanced ? 'Hide' : 'Show'}</Chip>}>
+          <Panel title={L('Higher-order greeks', 'Греки высших порядков')} right={<Chip on={showAdvanced} onClick={() => setShowAdvanced(s => !s)}>{showAdvanced ? L('Hide', 'Скрыть') : L('Show', 'Показать')}</Chip>}>
             {showAdvanced ? (
               <div className="flex flex-wrap gap-2">
                 {Object.entries(ADV_LABELS).map(([key, label]) => (

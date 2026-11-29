@@ -2,6 +2,7 @@ import React, { useId, useMemo } from 'react';
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { formatNumber } from '../../domain/numberFormat';
 import type { PreviewCurves } from '../../domain/strategyCatalog';
+import { L } from '../../i18n';
 
 /** Expiration P/L (green, like the Risk Profile's Exp P&L) and today's P/L (pink, dashed). */
 export const PayoffPreview: React.FC<{
@@ -44,8 +45,8 @@ export const PayoffPreview: React.FC<{
           <YAxis stroke="#475569" fontSize={11} tickLine={false} axisLine={false} width={52} tickFormatter={v => formatNumber(v, 0)} />
           <Tooltip
             contentStyle={{ background: '#0f172a', border: '1px solid #1e293b', borderRadius: 8, fontSize: 12 }}
-            labelFormatter={v => `Цена ${formatNumber(Number(v), 2)}`}
-            formatter={(value: number, name: string) => [formatNumber(value, 0), name === 'expiry' ? `P/L ${expirationLabel}` : 'P/L сейчас']}
+            labelFormatter={v => L(`Price ${formatNumber(Number(v), 2)}`, `Цена ${formatNumber(Number(v), 2)}`)}
+            formatter={(value: number, name: string) => [formatNumber(value, 0), name === 'expiry' ? `P/L ${expirationLabel}` : L('P/L now', 'P/L сейчас')]}
           />
           <ReferenceLine y={0} stroke="#334155" />
           {strikes.map(k => <ReferenceLine key={k} x={k} stroke="#334155" strokeDasharray="2 3" />)}

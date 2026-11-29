@@ -37,6 +37,8 @@ import Checkbox from '../ui/Checkbox';
 import { MiniPayoff, PayoffPreview } from './PayoffPreview';
 import { usePersistentState } from '../usePersistentState';
 import { PORTFOLIO_COLORS, PORTFOLIO_IDS } from '../../domain/portfolioGroups';
+import { L, isRu } from '../../i18n';
+import { englishHaystack, tx, variantLabel, variantNote, warningText } from './catalogText';
 
 const catalog = catalogJson as unknown as StrategyCatalogData;
 
@@ -99,7 +101,7 @@ async function cachedBoard(load: StrategyCatalogProps['loadBoard'], symbol: stri
   return board;
 }
 
-const cleanName = (s: CatalogStrategy) => (s.overview.name || s.title).replace(/\s+/g, ' ').trim();
+const cleanName = (s: CatalogStrategy) => tx(s.overview.name || s.title).replace(/\s+/g, ' ').trim();
 
 const LABEL = 'text-[8px] font-black uppercase tracking-widest text-slate-500';
 const CHIP = 'rounded-md border px-2 py-0.5 text-[9px] font-bold transition-colors';
@@ -130,29 +132,29 @@ const Filters: React.FC<{ filter: CatalogFilter; onChange: (f: CatalogFilter) =>
         <input
           value={filter.query}
           onChange={e => set({ query: e.target.value })}
-          placeholder="Поиск: название, №, условие"
+          placeholder={L('Search: name, №, condition', 'Поиск: название, №, условие')}
           className="w-full rounded-lg border border-slate-800 bg-slate-950 py-1.5 pl-7 pr-2 text-[10px] text-slate-200 outline-none placeholder:text-slate-600 focus:border-amber-500"
         />
       </div>
-      {group('Направление', ([['long', 'Лонг'], ['short', 'Шорт'], ['sideways', 'Боковик']] as const).map(([k, l]) => (
+      {group(L('Direction', 'Направление'), ([['long', L('Long', 'Лонг')], ['short', L('Short', 'Шорт')], ['sideways', L('Sideways', 'Боковик')]] as const).map(([k, l]) => (
         <button key={k} className={chip(filter.direction.includes(k))} onClick={() => set({ direction: toggle(filter.direction, k) })}>{l}</button>
       )))}
-      {group('Горизонт', ([['shortTerm', 'Краткоср.'], ['longTerm', 'Долгоср.']] as const).map(([k, l]) => (
+      {group(L('Horizon', 'Горизонт'), ([['shortTerm', L('Short-term', 'Краткоср.')], ['longTerm', L('Long-term', 'Долгоср.')]] as const).map(([k, l]) => (
         <button key={k} className={chip(filter.horizon.includes(k))} onClick={() => set({ horizon: toggle(filter.horizon, k) })}>{l}</button>
       )))}
-      {group('Опционы', ([['call', 'Call'], ['put', 'Put']] as const).map(([k, l]) => (
+      {group(L('Options', 'Опционы'), ([['call', 'Call'], ['put', 'Put']] as const).map(([k, l]) => (
         <button key={k} className={chip(filter.options.includes(k))} onClick={() => set({ options: toggle(filter.options, k) })}>{l}</button>
       )))}
-      {group('Волатильн.', (['Покупка', 'Продажа'] as const).map(k => (
-        <button key={k} className={chip(filter.volatility.includes(k))} onClick={() => set({ volatility: toggle(filter.volatility, k) })}>{k}</button>
+      {group(L('Volatility', 'Волатильн.'), (['Покупка', 'Продажа'] as const).map(k => (
+        <button key={k} className={chip(filter.volatility.includes(k))} onClick={() => set({ volatility: toggle(filter.volatility, k) })}>{k === 'Покупка' ? L('Buy', 'Покупка') : L('Sell', 'Продажа')}</button>
       )))}
-      {group('Греки', GREEKS.map(([k, l]) => {
+      {group(L('Greeks', 'Греки'), GREEKS.map(([k, l]) => {
         const sign = filter.greeks[k];
         const next = SIGN_CYCLE[(SIGN_CYCLE.indexOf(sign) + 1) % SIGN_CYCLE.length];
         return (
           <button
             key={k}
-            title="Щелчок: + → − → 0 → любой"
+            title={L('Click: + → − → 0 → any', 'Щелчок: + → − → 0 → любой')}
             className={`${chip(!!sign)} min-w-[34px] font-mono`}
             onClick={() => set({ greeks: { ...filter.greeks, [k]: next } })}
           >
@@ -163,13 +165,13 @@ const Filters: React.FC<{ filter: CatalogFilter; onChange: (f: CatalogFilter) =>
       <div className="mt-0.5 flex items-center justify-between">
         <label className="flex cursor-pointer items-center gap-1.5 text-[9px] font-bold text-slate-400">
           <Checkbox checked={filter.buildableOnly} onChange={v => set({ buildableOnly: v })} className="!mx-0" />
-          Только собираемые
+          {L('Buildable only', 'Только собираемые')}
         </label>
         <div className="flex items-center gap-2">
-          <span className="text-[9px] text-slate-500">{shown} из {catalog.strategies.length}</span>
+          <span className="text-[9px] text-slate-500">{shown} {L('of', 'из')} {catalog.strategies.length}</span>
           {active && (
-            <button onClick={() => onChange(EMPTY_FILTER)} className="flex items-center gap-1 text-[9px] font-bold text-slate-500 hover:text-amber-500" title="Сбросить фильтры">
-              <RotateCcw className="h-3 w-3" /> Сброс
+            <button onClick={() => onChange(EMPTY_FILTER)} className="flex items-center gap-1 text-[9px] font-bold text-slate-500 hover:text-amber-500" title={L('Reset filters', 'Сбросить фильтры')}>
+              <RotateCcw className="h-3 w-3" /> {L('Reset', 'Сброс')}
             </button>
           )}
         </div>
@@ -195,12 +197,12 @@ const Line: React.FC<{ line: CatalogLine; mono?: boolean }> = ({ line, mono }) =
   if (Array.isArray(line)) {
     return (
       <div className="grid gap-x-4 gap-y-0.5 text-[10px] text-slate-300" style={{ gridTemplateColumns: `repeat(${line.length}, minmax(0, 1fr))` }}>
-        {line.map((cell, i) => <span key={i} className={i === 0 ? 'text-slate-200' : ''}>{cell}</span>)}
+        {line.map((cell, i) => <span key={i} className={i === 0 ? 'text-slate-200' : ''}>{tx(cell)}</span>)}
       </div>
     );
   }
   if (isUrl(line)) return <a href={line} target="_blank" rel="noreferrer" className="text-[10px] text-sky-400 underline">{line}</a>;
-  return <p className={`whitespace-pre-wrap text-[10px] leading-relaxed text-slate-300 ${mono ? 'font-mono' : ''}`}>{line}</p>;
+  return <p className={`whitespace-pre-wrap text-[10px] leading-relaxed text-slate-300 ${mono ? 'font-mono' : ''}`}>{tx(line)}</p>;
 };
 
 const EffectPanel: React.FC<{ strategy: CatalogStrategy }> = ({ strategy }) => {
@@ -224,8 +226,8 @@ const EffectPanel: React.FC<{ strategy: CatalogStrategy }> = ({ strategy }) => {
       <div className="flex flex-col gap-2">
         {blocks.map((b, i) => (
           <div key={i}>
-            {b.title && <div className={`text-[9px] font-black uppercase tracking-widest ${b.title === 'Прибыль' ? 'text-emerald-500' : b.title === 'Убыток' ? 'text-rose-500' : 'text-slate-400'}`}>{b.title}</div>}
-            {b.lines.map((l, j) => <p key={j} className="text-[10px] leading-relaxed text-slate-300">{l}</p>)}
+            {b.title && <div className={`text-[9px] font-black uppercase tracking-widest ${b.title === 'Прибыль' ? 'text-emerald-500' : b.title === 'Убыток' ? 'text-rose-500' : 'text-slate-400'}`}>{tx(b.title)}</div>}
+            {b.lines.map((l, j) => <p key={j} className="text-[10px] leading-relaxed text-slate-300">{tx(l)}</p>)}
           </div>
         ))}
       </div>
@@ -234,8 +236,8 @@ const EffectPanel: React.FC<{ strategy: CatalogStrategy }> = ({ strategy }) => {
           <tbody>
             {greeks.map(([k, v]) => (
               <tr key={k} className="border-b border-slate-800/60">
-                <td className="py-0.5 pr-2 text-slate-400">{k}</td>
-                <td className={`py-0.5 text-right font-bold ${v === '+' || v.startsWith('Положит') ? 'text-emerald-400' : v === '-' || v.startsWith('Отрицат') ? 'text-rose-400' : 'text-slate-200'}`}>{v === '-' ? '−' : v}</td>
+                <td className="py-0.5 pr-2 text-slate-400">{tx(k)}</td>
+                <td className={`py-0.5 text-right font-bold ${v === '+' || v.startsWith('Положит') ? 'text-emerald-400' : v === '-' || v.startsWith('Отрицат') ? 'text-rose-400' : 'text-slate-200'}`}>{v === '-' ? '−' : tx(v)}</td>
               </tr>
             ))}
           </tbody>
@@ -257,7 +259,7 @@ const Sections: React.FC<{ strategy: CatalogStrategy; hidden?: Set<string> }> = 
         <section key={i} className={section.level > 1 ? 'pl-3' : ''}>
           {section.title && (
             <h4 className={section.level > 1 ? 'mb-0.5 text-[10px] font-bold text-slate-200' : 'mb-1 border-b border-slate-800 pb-0.5 text-[9px] font-black uppercase tracking-widest text-amber-500'}>
-              {section.title}
+              {tx(section.title)}
             </h4>
           )}
           {effect ? <EffectPanel strategy={strategy} /> : (
@@ -270,8 +272,8 @@ const Sections: React.FC<{ strategy: CatalogStrategy; hidden?: Set<string> }> = 
     })}
     {strategy.side.length > 0 && (
       <section>
-        <h4 className="mb-1 border-b border-slate-800 pb-0.5 text-[9px] font-black uppercase tracking-widest text-amber-500">Дополнительно</h4>
-        <pre className="whitespace-pre-wrap rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[9px] leading-relaxed text-slate-300">{strategy.side.join('\n')}</pre>
+        <h4 className="mb-1 border-b border-slate-800 pb-0.5 text-[9px] font-black uppercase tracking-widest text-amber-500">{L('More', 'Дополнительно')}</h4>
+        <pre className="whitespace-pre-wrap rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[9px] leading-relaxed text-slate-300">{strategy.side.map(tx).join('\n')}</pre>
       </section>
     )}
   </div>
@@ -284,7 +286,7 @@ const FileImages: React.FC<{ files: string[]; open: boolean; onToggle: () => voi
     <div>
       <button onClick={onToggle} className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-slate-400 hover:text-amber-500">
         {open ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-        <ImageIcon className="h-3.5 w-3.5" /> Иллюстрации из файла ({urls.length})
+        <ImageIcon className="h-3.5 w-3.5" /> {L('Illustrations', 'Иллюстрации из файла')} ({urls.length})
       </button>
       {open && (
         <div className="mt-2 flex flex-wrap gap-3">
@@ -303,13 +305,13 @@ const Characteristics: React.FC<{ strategy: CatalogStrategy }> = ({ strategy }) 
   const flags = (pairs: ReadonlyArray<readonly [keyof typeof o, string]>) =>
     pairs.filter(([k]) => flag(o[k] as string) > 0).map(([k, l]) => `${l} ${mark(o[k] as string)}`).join('  ');
   const items: [string, string][] = [
-    ['Направление', flags([['long', 'Лонг'], ['short', 'Шорт'], ['sideways', 'Боковик']])],
-    ['Горизонт', flags([['shortTerm', 'Краткоср.'], ['longTerm', 'Долгоср.']])],
-    ['Опционы', flags([['call', 'Call'], ['put', 'Put']])],
-    ['Роллирование', flags([['rollDown', 'Roll-down'], ['rollUp', 'Roll-up']])],
-    ['Волатильность', volatilityStance(strategy) ?? ''],
-    ['БА', o.underlying ?? ''],
-    ['Греки', GREEKS.map(([k, l]) => { const s = greekSign(strategy, k); return s ? `${l}${s === '-' ? '−' : s}` : ''; }).filter(Boolean).join(' ')],
+    [L('Direction', 'Направление'), flags([['long', L('Long', 'Лонг')], ['short', L('Short', 'Шорт')], ['sideways', L('Sideways', 'Боковик')]])],
+    [L('Horizon', 'Горизонт'), flags([['shortTerm', L('Short-term', 'Краткоср.')], ['longTerm', L('Long-term', 'Долгоср.')]])],
+    [L('Options', 'Опционы'), flags([['call', 'Call'], ['put', 'Put']])],
+    [L('Rolling', 'Роллирование'), flags([['rollDown', 'Roll-down'], ['rollUp', 'Roll-up']])],
+    [L('Volatility', 'Волатильность'), tx(volatilityStance(strategy))],
+    [L('Underlying', 'БА'), tx(o.underlying)],
+    [L('Greeks', 'Греки'), GREEKS.map(([k, l]) => { const s = greekSign(strategy, k); return s ? `${l}${s === '-' ? '−' : s}` : ''; }).filter(Boolean).join(' ')],
   ];
   return (
     <div className="flex flex-wrap gap-x-5 gap-y-1">
@@ -319,7 +321,7 @@ const Characteristics: React.FC<{ strategy: CatalogStrategy }> = ({ strategy }) 
           <span className="text-[10px] font-bold text-slate-200">{v}</span>
         </div>
       ))}
-      <span className="self-center text-[8px] text-slate-600" title="● — да, ◐ — возможно (по оглавлению файла)">● да ◐ возможно</span>
+      <span className="self-center text-[8px] text-slate-600" title={L('● — yes, ◐ — possible (from the catalog overview)', '● — да, ◐ — возможно (по оглавлению файла)')}>{L('● yes ◐ possible', '● да ◐ возможно')}</span>
     </div>
   );
 };
@@ -397,14 +399,14 @@ const BuildPanel: React.FC<{
     [build, props.spot, props.pricer],
   );
 
-  const expOptions = props.availableExpirations.map(e => ({ value: e, label: e, hint: `${daysToExpiration(e)} дн.` }));
+  const expOptions = props.availableExpirations.map(e => ({ value: e, label: e, hint: L(`${daysToExpiration(e)} ${L('d', 'дн.')}`, `${daysToExpiration(e)} дн.`) }));
   const apply = (mode: 'replace' | 'add') => {
     if (!build || !build.legs.length || !boards) return;
     const used = [boards.near, boards.far].filter(Boolean) as StrategyBoard[];
     const ok = props.onApply(build.legs, used, mode, portfolio);
     setStatus(ok
-      ? { ok: true, text: mode === 'replace' ? `Портфель ${portfolio} заменён — см. Risk Profile` : `Ноги добавлены в портфель ${portfolio} — см. Risk Profile` }
-      : { ok: false, text: 'Доски устарели (сменился тикер или источник) — пересоберите' });
+      ? { ok: true, text: mode === 'replace' ? L(`Portfolio ${portfolio} replaced — see Risk Profile`, `Портфель ${portfolio} заменён — см. Risk Profile`) : L(`Legs added to portfolio ${portfolio} — see Risk Profile`, `Ноги добавлены в портфель ${portfolio} — см. Risk Profile`) }
+      : { ok: false, text: L('The boards are stale (the ticker or source changed) — build again', 'Доски устарели (сменился тикер или источник) — пересоберите') });
   };
 
   const cost = build ? netCost(build.legs) : 0;
@@ -415,7 +417,7 @@ const BuildPanel: React.FC<{
     <div className="grid gap-4 rounded-xl border border-slate-800 bg-slate-900/40 p-3 xl:grid-cols-[minmax(260px,340px)_1fr]">
       <div className="flex flex-col gap-3">
         <div>
-          <div className={`${LABEL} mb-1`}>Вариант построения</div>
+          <div className={`${LABEL} mb-1`}>{L('Construction variant', 'Вариант построения')}</div>
           <div className="flex max-h-[200px] flex-col gap-0.5 overflow-y-auto custom-scrollbar pr-1">
             {plan.variants.map((v, i) => {
               const buildable = !!(v.legs && v.legs.length);
@@ -424,7 +426,7 @@ const BuildPanel: React.FC<{
                 return (
                   <button key={i} onClick={() => onOpen(v.ref!)} className="flex items-start gap-1.5 rounded px-2 py-1 text-left text-[10px] text-sky-400 hover:bg-slate-800">
                     <ArrowRight className="mt-0.5 h-3 w-3 shrink-0" />
-                    <span>{v.label.replace(/^Эквивалентная позиция:?\s*/i, 'Эквивалент: ')}{target ? ` (${target.no})` : ''}</span>
+                    <span>{variantLabel(v).replace(/^Эквивалентная позиция:?\s*/i, 'Эквивалент: ').replace(/^Equivalent position:?\s*/i, 'Equivalent: ')}{target ? ` (${target.no})` : ''}</span>
                   </button>
                 );
               }
@@ -433,11 +435,11 @@ const BuildPanel: React.FC<{
                   key={i}
                   disabled={!buildable}
                   onClick={() => setVariantIdx(i)}
-                  title={buildable ? undefined : v.note}
+                  title={buildable ? undefined : variantNote(v)}
                   className={`rounded px-2 py-1 text-left text-[10px] leading-snug transition-colors ${i === variantIdx && buildable ? 'bg-amber-500 font-bold text-slate-950' : buildable ? 'text-slate-300 hover:bg-slate-800' : 'cursor-not-allowed text-slate-600'}`}
                 >
-                  <span className="mr-1 font-mono opacity-70">{i + 1}.</span>{v.label}
-                  {v.note && buildable && <span className="block text-[9px] opacity-70">{v.note}</span>}
+                  <span className="mr-1 font-mono opacity-70">{i + 1}.</span>{variantLabel(v)}
+                  {v.note && buildable && <span className="block text-[9px] opacity-70">{variantNote(v)}</span>}
                 </button>
               );
             })}
@@ -445,41 +447,41 @@ const BuildPanel: React.FC<{
         </div>
         <div className="grid grid-cols-3 gap-2">
           <label className="flex flex-col gap-1">
-            <span className={LABEL} title={plan.widthUnit === 'points' ? 'Ширина в пунктах цены' : 'Шаг между буквами A–D в страйках доски'}>{plan.widthUnit === 'points' ? 'Ширина, пт' : 'Шаг N, страйков'}</span>
+            <span className={LABEL} title={plan.widthUnit === 'points' ? L('Width in price points', 'Ширина в пунктах цены') : L('Step between letters A–D in board strikes', 'Шаг между буквами A–D в страйках доски')}>{plan.widthUnit === 'points' ? L('Width, pts', 'Ширина, пт') : L('Step N, strikes', 'Шаг N, страйков')}</span>
             <NumberInput value={width} integer min={1} max={200} onValueChange={v => setWidth(Math.max(1, Math.round(v)))} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-200 outline-none focus:border-amber-500" />
           </label>
           <label className="flex flex-col gap-1">
-            <span className={LABEL} title="Сдвиг центра (ATM) в страйках: + выше, − ниже">Сдвиг ATM</span>
+            <span className={LABEL} title={L('Shift of the centre (ATM) in strikes: + higher, − lower', 'Сдвиг центра (ATM) в страйках: + выше, − ниже')}>{L('ATM shift', 'Сдвиг ATM')}</span>
             <NumberInput value={shift} integer min={-100} max={100} onValueChange={v => setShift(Math.round(v))} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-200 outline-none focus:border-amber-500" />
           </label>
           <label className="flex flex-col gap-1">
-            <span className={LABEL}>Лоты</span>
+            <span className={LABEL}>{L('Lots', 'Лоты')}</span>
             <NumberInput value={lots} integer min={1} max={1000} onValueChange={v => setLots(Math.max(1, Math.round(v)))} className="w-full rounded-lg border border-slate-800 bg-slate-950 px-2 py-1 text-[10px] font-bold text-slate-200 outline-none focus:border-amber-500" />
           </label>
         </div>
         <div className={`grid items-end gap-2 ${calendar ? 'grid-cols-[1fr_1fr_auto]' : 'grid-cols-[1fr_auto]'}`}>
           <label className="flex flex-col gap-1">
-            <span className={LABEL}>{calendar ? 'Ближняя экспирация' : plan.expirations === 'nearest' ? 'Экспирация (ближайшая)' : 'Экспирация (ближ. месячная)'}</span>
+            <span className={LABEL}>{calendar ? L('Near expiration', 'Ближняя экспирация') : plan.expirations === 'nearest' ? L('Expiration (nearest)', 'Экспирация (ближайшая)') : L('Expiration (nearest monthly)', 'Экспирация (ближ. месячная)')}</span>
             <Select value={nearExp ?? ''} options={expOptions} onChange={v => setNearExp(v)} placeholder="—" hintPlacement="right" disabled={!expOptions.length} />
           </label>
           {calendar && (
             <label className="flex flex-col gap-1">
-              <span className={LABEL}>Дальняя экспирация</span>
+              <span className={LABEL}>{L('Far expiration', 'Дальняя экспирация')}</span>
               <Select value={farExp ?? ''} options={expOptions} onChange={v => setFarExp(v)} placeholder="—" hintPlacement="right" disabled={!expOptions.length} />
             </label>
           )}
           <button
             onClick={() => setReload(n => n + 1)}
             disabled={loading || !nearExp}
-            title="Перезагрузить доски и цены"
+            title={L('Reload the boards and prices', 'Перезагрузить доски и цены')}
             className="rounded-lg border border-slate-800 bg-slate-950 p-1.5 text-slate-400 hover:text-amber-500 disabled:opacity-40"
           >
             <RotateCcw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           </button>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-1.5" title="Портфель 1–4 в Portfolio Composition: разные портфели сравниваются на графике отдельными кривыми">
-            <span className={LABEL}>Портфель</span>
+          <label className="flex items-center gap-1.5" title={L('Portfolio 1–4 in Portfolio Composition: different portfolios are compared on the chart as separate curves', 'Портфель 1–4 в Portfolio Composition: разные портфели сравниваются на графике отдельными кривыми')}>
+            <span className={LABEL}>{L('Portfolio', 'Портфель')}</span>
             <Select
               size="compact"
               value={String(portfolio)}
@@ -492,32 +494,32 @@ const BuildPanel: React.FC<{
             onClick={() => apply('replace')}
             disabled={!build || !build.legs.length}
             className="flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-slate-950 hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
-            title="Удалить ноги выбранного портфеля и поставить на их место эту стратегию"
+            title={L('Remove the legs of the selected portfolio and put this strategy in their place', 'Удалить ноги выбранного портфеля и поставить на их место эту стратегию')}
           >
-            <Replace className="h-3.5 w-3.5" /> Заменить портфель
+            <Replace className="h-3.5 w-3.5" /> {L('Replace portfolio', 'Заменить портфель')}
           </button>
           <button
             onClick={() => apply('add')}
             disabled={!build || !build.legs.length}
             className="flex items-center gap-1.5 rounded-lg border border-amber-500/60 px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-amber-500 hover:bg-amber-500/10 disabled:cursor-not-allowed disabled:opacity-40"
-            title="Добавить ноги стратегии в выбранный портфель"
+            title={L('Add the strategy legs to the selected portfolio', 'Добавить ноги стратегии в выбранный портфель')}
           >
-            <Plus className="h-3.5 w-3.5" /> Добавить в портфель
+            <Plus className="h-3.5 w-3.5" /> {L('Add to portfolio', 'Добавить в портфель')}
           </button>
         </div>
-        <div className="text-[9px] text-slate-500">В позиции сейчас: {props.positionLegs} {props.positionLegs === 1 ? 'нога' : props.positionLegs >= 2 && props.positionLegs <= 4 ? 'ноги' : 'ног'}</div>
+        <div className="text-[9px] text-slate-500">{L('In the position now', 'В позиции сейчас')}: {props.positionLegs} {L(props.positionLegs === 1 ? 'leg' : 'legs', props.positionLegs === 1 ? 'нога' : props.positionLegs >= 2 && props.positionLegs <= 4 ? 'ноги' : 'ног')}</div>
         {status && <div className={`text-[10px] font-bold ${status.ok ? 'text-emerald-400' : 'text-rose-400'}`}>{status.text}</div>}
       </div>
 
       <div className="flex min-w-0 flex-col gap-2">
         {props.spot === null ? (
-          <div className="py-10 text-center text-[10px] text-slate-500">Нет цены базового актива — обновите котировку тикера.</div>
+          <div className="py-10 text-center text-[10px] text-slate-500">{L('No price of the underlying — refresh the ticker quote.', 'Нет цены базового актива — обновите котировку тикера.')}</div>
         ) : !nearExp ? (
-          <div className="py-10 text-center text-[10px] text-slate-500">Нет списка экспираций для {props.symbol}.</div>
+          <div className="py-10 text-center text-[10px] text-slate-500">{L('No expirations list for', 'Нет списка экспираций для')} {props.symbol}.</div>
         ) : loading || !boards || boards.key !== boardKey ? (
-          <div className="flex items-center justify-center gap-2 py-10 text-[10px] text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> Загрузка доски {nearExp}{calendar && farExp ? ` и ${farExp}` : ''}…</div>
+          <div className="flex items-center justify-center gap-2 py-10 text-[10px] text-slate-500"><Loader2 className="h-4 w-4 animate-spin" /> {L('Loading board', 'Загрузка доски')} {nearExp}{calendar && farExp ? ` ${L('and', 'и')} ${farExp}` : ''}…</div>
         ) : !boards.near ? (
-          <div className="py-10 text-center text-[10px] text-rose-400">Доска {nearExp} не загрузилась.</div>
+          <div className="py-10 text-center text-[10px] text-rose-400">{L('Board', 'Доска')} {nearExp} {L('did not load.', 'не загрузилась.')}</div>
         ) : !build ? null : (
           <>
             {curves && (
@@ -529,17 +531,17 @@ const BuildPanel: React.FC<{
               />
             )}
             <div className="flex flex-wrap gap-x-5 gap-y-1 text-[10px]">
-              <span><span className={LABEL}>{cost >= 0 ? 'Дебет' : 'Кредит'} </span><span className="font-bold text-slate-100">{formatNumber(Math.abs(cost), 2)}</span></span>
-              {curves && <span><span className={LABEL}>Макс. P/L на графике </span><span className="font-bold text-emerald-400">{formatNumber(maxIn, 0)}</span></span>}
-              {curves && <span><span className={LABEL}>Мин. P/L на графике </span><span className="font-bold text-rose-400">{formatNumber(minIn, 0)}</span></span>}
-              {curves && curves.breakEvens.length > 0 && <span><span className={LABEL}>Безубыток </span><span className="font-bold text-slate-100">{curves.breakEvens.map(b => formatNumber(b, 2)).join(' · ')}</span></span>}
-              {curves && <span><span className={LABEL}>До экспирации </span><span className="font-bold text-slate-100">{curves.horizon} дн.</span></span>}
+              <span><span className={LABEL}>{cost >= 0 ? L('Debit', 'Дебет') : L('Credit', 'Кредит')} </span><span className="font-bold text-slate-100">{formatNumber(Math.abs(cost), 2)}</span></span>
+              {curves && <span><span className={LABEL}>{L('Max P/L on the chart', 'Макс. P/L на графике')} </span><span className="font-bold text-emerald-400">{formatNumber(maxIn, 0)}</span></span>}
+              {curves && <span><span className={LABEL}>{L('Min P/L on the chart', 'Мин. P/L на графике')} </span><span className="font-bold text-rose-400">{formatNumber(minIn, 0)}</span></span>}
+              {curves && curves.breakEvens.length > 0 && <span><span className={LABEL}>{L('Break-even', 'Безубыток')} </span><span className="font-bold text-slate-100">{curves.breakEvens.map(b => formatNumber(b, 2)).join(' · ')}</span></span>}
+              {curves && <span><span className={LABEL}>{L('To expiration', 'До экспирации')} </span><span className="font-bold text-slate-100">{curves.horizon} {L('d', 'дн.')}</span></span>}
             </div>
             <table className="w-full text-[10px]">
               <thead>
                 <tr className={`${LABEL} border-b border-slate-800 text-left`}>
-                  <th className="py-1 font-black">Буква</th><th className="font-black">Side</th><th className="text-right font-black">Кол-во</th><th className="font-black">Тип</th>
-                  <th className="text-right font-black">Страйк</th><th className="font-black">Экспирация</th><th className="text-right font-black">Цена</th><th className="font-black">Источник</th>
+                  <th className="py-1 font-black">{L('Letter', 'Буква')}</th><th className="font-black">Side</th><th className="text-right font-black">{L('Qty', 'Кол-во')}</th><th className="font-black">{L('Type', 'Тип')}</th>
+                  <th className="text-right font-black">{L('Strike', 'Страйк')}</th><th className="font-black">{L('Expiration', 'Экспирация')}</th><th className="text-right font-black">{L('Price', 'Цена')}</th><th className="font-black">{L('Source', 'Источник')}</th>
                 </tr>
               </thead>
               <tbody className="font-mono tabular-nums">
@@ -559,10 +561,10 @@ const BuildPanel: React.FC<{
             </table>
             {build.warnings.length > 0 && (
               <div className="flex flex-col gap-0.5">
-                {build.warnings.map((w, i) => <div key={i} className="flex items-start gap-1.5 text-[9px] text-amber-400"><AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />{w}</div>)}
+                {build.warnings.map((w, i) => <div key={i} className="flex items-start gap-1.5 text-[9px] text-amber-400"><AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />{warningText(w)}</div>)}
               </div>
             )}
-            <div className="text-[9px] text-slate-600">Продажа по bid, покупка по ask; без котировки — цена по модели. Сплошная — P/L на ближайшую экспирацию, пунктир — сейчас.</div>
+            <div className="text-[9px] text-slate-600">{L('Sell at the bid, buy at the ask; without a quote — the model price. Solid — P/L at the nearest expiration, dashed — now.', 'Продажа по bid, покупка по ask; без котировки — цена по модели. Сплошная — P/L на ближайшую экспирацию, пунктир — сейчас.')}</div>
           </>
         )}
       </div>
@@ -584,12 +586,12 @@ export const StrategyCard: React.FC<{ strategy: CatalogStrategy; props: Strategy
           <span className="font-mono text-[12px] font-black text-amber-500">№{strategy.no}</span>
           <h3 className="text-[12px] font-black text-slate-100">{cleanName(strategy)}</h3>
         </div>
-        {strategy.overview.usedWhen && <p className="text-[10px] text-slate-400">{strategy.overview.usedWhen}</p>}
+        {strategy.overview.usedWhen && <p className="text-[10px] text-slate-400">{tx(strategy.overview.usedWhen)}</p>}
         <Characteristics strategy={strategy} />
       </div>
       {buildable
         ? <BuildPanel key={strategy.no} strategy={strategy} props={props} onOpen={onOpen} />
-        : <div className="rounded-xl border border-dashed border-slate-800 p-3 text-[10px] text-slate-500">Эта стратегия описана без однозначного набора ног — автоматической сборки нет. {strategy.images.length ? 'Описание и иллюстрации ниже.' : 'Описание ниже.'}</div>}
+        : <div className="rounded-xl border border-dashed border-slate-800 p-3 text-[10px] text-slate-500">{L('This strategy is described without a definite set of legs — there is no automatic build.', 'Эта стратегия описана без однозначного набора ног — автоматической сборки нет.')} {strategy.images.length ? L('Description and illustrations below.', 'Описание и иллюстрации ниже.') : L('Description below.', 'Описание ниже.')}</div>}
       <Sections strategy={strategy} hidden={buildable ? new Set(creationLines(strategy).filter(l => parseVariantLegs(l) || /Эквивалентная/i.test(l))) : undefined} />
       <FileImages files={strategy.images.map(i => i.file)} open={imagesOpen} onToggle={() => setImagesOpen(o => !o)} />
     </div>
@@ -741,10 +743,17 @@ const StrategyCatalog: React.FC<StrategyCatalogProps> = props => {
   const [selected, setSelected] = usePersistentState<number>('strategies_selected', 15);
   const mainRef = useRef<HTMLDivElement>(null);
 
-  const shown = useMemo(() => catalog.strategies.filter(s => matchesFilter(s, planOf(s.no), filter)), [filter]);
+  // In English the search also looks at the translated name and description.
+  const shown = useMemo(() => catalog.strategies.filter(s => {
+    if (matchesFilter(s, planOf(s.no), filter)) return true;
+    const q = filter.query.trim().toLowerCase();
+    if (isRu || !q || !matchesFilter(s, planOf(s.no), { ...filter, query: '' })) return false;
+    const hay = englishHaystack(s);
+    return q.split(/\\s+/).every(word => hay.includes(word));
+  }), [filter]);
   const strategy = catalog.strategies.find(s => s.no === selected) ?? catalog.strategies[0];
   // Sub-tabs the data has: the general sheets and the help exist only in the personal edition.
-  const tabs = [['catalog', 'Каталог'], ...catalog.general.map(g => [g.key, g.title] as const), ...(helpText ? [['help', 'Справка'] as const] : [])];
+  const tabs = [['catalog', L('Catalog', 'Каталог')], ...catalog.general.map(g => [g.key, tx(g.title)] as const), ...(helpText ? [['help', L('Help', 'Справка')] as const] : [])];
   const current = tabs.some(([key]) => key === view) ? view : 'catalog';
   const open = (no: number) => {
     setView('catalog');
@@ -766,7 +775,7 @@ const StrategyCatalog: React.FC<StrategyCatalogProps> = props => {
             </button>
           ))}
         </div>
-        {catalog.source && <div className="flex items-center px-3 text-[8px] text-slate-600">Источник: {catalog.source}</div>}
+        {catalog.source && <div className="flex items-center px-3 text-[8px] text-slate-600">{L('Source', 'Источник')}: {catalog.source}</div>}
       </div>
 
       {current === 'catalog' ? (
@@ -785,7 +794,7 @@ const StrategyCatalog: React.FC<StrategyCatalogProps> = props => {
                   <span className={`line-clamp-2 text-[10px] leading-tight ${s.no === selected ? 'font-bold text-amber-400' : 'text-slate-300'}`}>{cleanName(s)}</span>
                 </button>
               ))}
-              {!shown.length && <div className="p-4 text-center text-[10px] text-slate-500">Ничего не найдено</div>}
+              {!shown.length && <div className="p-4 text-center text-[10px] text-slate-500">{L('Nothing found', 'Ничего не найдено')}</div>}
             </div>
           </aside>
           <div ref={mainRef} className="min-w-0 flex-1 overflow-y-auto p-4 custom-scrollbar">

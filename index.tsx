@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
 import AnalyticsRouter from './components/analytics/AnalyticsRouter.tsx';
 import GlobalTooltip from './components/ui/GlobalTooltip';
+import { followLanguageChanges } from './i18n';
 import './index.css';
 
 // --- Console Noise Filtering ---
@@ -41,6 +42,8 @@ if (!window.desktopAPI && 'serviceWorker' in navigator && (window.isSecureContex
     });
   });
 }
+
+followLanguageChanges();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

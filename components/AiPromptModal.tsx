@@ -3,6 +3,7 @@ import { Check, Copy, ExternalLink, Loader2, RotateCcw, X, Zap } from 'lucide-re
 import { buildAiPrompt, PROMPT_TEMPLATES, type MarketContext, type PortfolioReport, type PromptLang, type PromptTemplate } from '../domain/aiPrompt';
 import { collectMarketContext, type ContextRequest } from '../services/aiContext';
 import { usePersistentState } from './usePersistentState';
+import { L, LANG, LOCALE } from '../i18n';
 
 export type PromptScope = 'all' | 'active';
 
@@ -48,7 +49,7 @@ const openChat = (id: string, url: string) => {
 };
 
 const AiPromptModal: React.FC<Props> = ({ onClose, context, buildReports, activePortfolio, portfolioCount }) => {
-  const [prefs, setPrefs] = usePersistentState('ai_prompt', { template: 'risk' as PromptTemplate, lang: 'ru' as PromptLang, scope: 'all' as PromptScope });
+  const [prefs, setPrefs] = usePersistentState('ai_prompt', { template: 'risk' as PromptTemplate, lang: LANG as PromptLang, scope: 'all' as PromptScope });
   const [market, setMarket] = useState<MarketContext | null>(null);
   const [progress, setProgress] = useState<[number, number]>([0, 0]);
   const [edited, setEdited] = useState<string | null>(null);
@@ -74,7 +75,6 @@ const AiPromptModal: React.FC<Props> = ({ onClose, context, buildReports, active
   const reports = useMemo(() => buildReports(scope), [scope]); // eslint-disable-line react-hooks/exhaustive-deps
   const generated = useMemo(() => (market ? buildAiPrompt({ market, portfolios: reports }, prefs.template, prefs.lang) : ''), [market, reports, prefs.template, prefs.lang]);
   const text = edited ?? generated;
-  const ru = prefs.lang === 'ru';
 
   const set = (patch: Partial<typeof prefs>) => { setPrefs(p => ({ ...p, ...patch })); setEdited(null); };
   const copy = async () => {
@@ -92,28 +92,28 @@ const AiPromptModal: React.FC<Props> = ({ onClose, context, buildReports, active
         <div className="flex items-center gap-3 border-b border-slate-800 px-5 py-3">
           <Zap className="h-4 w-4 text-emerald-400" />
           <div className="flex-1">
-            <div className="text-[12px] font-black uppercase tracking-widest text-emerald-400">AI Analysis</div>
-            <div className="text-[9px] text-slate-500">Готовый запрос для чата с ИИ: скопируйте и вставьте в ChatGPT, Claude, Gemini или другой чат. Программа ничего никуда не отправляет.</div>
+            <div className="text-[12px] font-black uppercase tracking-widest text-emerald-400">{L('AI Analysis', 'ИИ-анализ')}</div>
+            <div className="text-[9px] text-slate-500">{L('A ready prompt for a chat with an AI: copy it and paste into ChatGPT, Claude, Gemini or another chat. The app sends nothing anywhere.', 'Готовый запрос для чата с ИИ: скопируйте и вставьте в ChatGPT, Claude, Gemini или другой чат. Программа ничего никуда не отправляет.')}</div>
           </div>
-          <button onClick={onClose} className="text-slate-500 hover:text-slate-200" title="Закрыть (Esc)"><X className="h-5 w-5" /></button>
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-200" title={L('Close (Esc)', 'Закрыть (Esc)')}><X className="h-5 w-5" /></button>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-800 px-5 py-3">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 text-[8px] font-black uppercase tracking-widest text-slate-500">Запрос</span>
+            <span className="mr-1 text-[8px] font-black uppercase tracking-widest text-slate-500">{L('Prompt', 'Запрос')}</span>
             {PROMPT_TEMPLATES.map(t => (
-              <button key={t.id} onClick={() => set({ template: t.id })} className={chip(prefs.template === t.id)}>{ru ? t.ru : t.en}</button>
+              <button key={t.id} onClick={() => set({ template: t.id })} className={chip(prefs.template === t.id)}>{L(t.en, t.ru)}</button>
             ))}
           </div>
           {portfolioCount > 1 && (
             <div className="flex items-center gap-1.5">
-              <span className="mr-1 text-[8px] font-black uppercase tracking-widest text-slate-500">Портфели</span>
-              <button onClick={() => set({ scope: 'all' })} className={chip(scope === 'all')}>Все</button>
-              <button onClick={() => set({ scope: 'active' })} className={chip(scope === 'active')}>Активный P{activePortfolio}</button>
+              <span className="mr-1 text-[8px] font-black uppercase tracking-widest text-slate-500">{L('Portfolios', 'Портфели')}</span>
+              <button onClick={() => set({ scope: 'all' })} className={chip(scope === 'all')}>{L('All', 'Все')}</button>
+              <button onClick={() => set({ scope: 'active' })} className={chip(scope === 'active')}>{L('Active', 'Активный')} P{activePortfolio}</button>
             </div>
           )}
           <div className="flex items-center gap-1.5">
-            <span className="mr-1 text-[8px] font-black uppercase tracking-widest text-slate-500">Язык</span>
+            <span className="mr-1 text-[8px] font-black uppercase tracking-widest text-slate-500">{L('Language', 'Язык')}</span>
             <button onClick={() => set({ lang: 'ru' })} className={chip(prefs.lang === 'ru')}>RU</button>
             <button onClick={() => set({ lang: 'en' })} className={chip(prefs.lang === 'en')}>EN</button>
           </div>
@@ -123,7 +123,7 @@ const AiPromptModal: React.FC<Props> = ({ onClose, context, buildReports, active
           {!market ? (
             <div className="flex h-full items-center justify-center gap-2 text-[10px] text-slate-500">
               <Loader2 className="h-4 w-4 animate-spin" />
-              Собираю рыночные данные{progress[1] ? ` · цепочки ${progress[0]}/${progress[1]}` : ''}…
+              {L('Collecting market data', 'Собираю рыночные данные')}{progress[1] ? ` · ${L('chains', 'цепочки')} ${progress[0]}/${progress[1]}` : ''}…
             </div>
           ) : (
             <textarea
@@ -137,22 +137,22 @@ const AiPromptModal: React.FC<Props> = ({ onClose, context, buildReports, active
 
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-800 px-5 py-3">
           <button onClick={() => void copy()} disabled={!text} className={`${BTN} border-emerald-500/40 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20`}>
-            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{copied ? 'Скопировано' : 'Копировать'}
+            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}{copied ? L('Copied', 'Скопировано') : L('Copy', 'Копировать')}
           </button>
           {AI_CHATS.map(chat => (
             <button key={chat.id} disabled={!text} onClick={async () => { await copy(); openChat(chat.id, chat.url); }}
-              title={`Скопировать запрос и открыть ${chat.label} в браузере — вставьте запрос в чат (Ctrl+V)`}
+              title={L(`Copy the prompt and open ${chat.label} in the browser — paste it into the chat (Ctrl+V)`, `Скопировать запрос и открыть ${chat.label} в браузере — вставьте запрос в чат (Ctrl+V)`)}
               className={`${BTN} border-slate-700 text-slate-400 hover:border-slate-500 hover:text-slate-200`}>
               <ExternalLink className="h-3 w-3" />{chat.label}
             </button>
           ))}
           {edited !== null && (
-            <button onClick={() => setEdited(null)} title="Вернуть сформированный текст запроса" className={`${BTN} border-slate-700 text-amber-400 hover:text-amber-300`}>
-              <RotateCcw className="h-3 w-3" />Сбросить правки
+            <button onClick={() => setEdited(null)} title={L('Restore the generated prompt text', 'Вернуть сформированный текст запроса')} className={`${BTN} border-slate-700 text-amber-400 hover:text-amber-300`}>
+              <RotateCcw className="h-3 w-3" />{L('Reset edits', 'Сбросить правки')}
             </button>
           )}
           <div className="ml-auto text-right text-[9px] leading-snug text-slate-500">
-            {text ? `${text.length.toLocaleString('ru-RU')} символов · ` : ''}Данные с задержкой до ~15 мин, оценки по модели.<br />Ответ ИИ — не торговая рекомендация.
+            {text ? `${text.length.toLocaleString(LOCALE)} ${L('characters', 'символов')} · ` : ''}{L('Data delayed up to ~15 min, model estimates.', 'Данные с задержкой до ~15 мин, оценки по модели.')}<br />{L('The AI answer is not trading advice.', 'Ответ ИИ — не торговая рекомендация.')}
           </div>
         </div>
       </div>

@@ -6,6 +6,7 @@ import { GREEK_CURVES } from './RiskChart';
 import Select from './ui/Select';
 import Checkbox from './ui/Checkbox';
 import { MENU_PANEL, TRIGGER, menuItem } from './ui/menu';
+import { L } from '../i18n';
 
 const LABEL = 'text-[9px] font-black text-slate-500 uppercase tracking-widest';
 
@@ -18,15 +19,15 @@ const Field: React.FC<{ label: string; minWidth: number; children: React.ReactNo
 
 /** Prob range: shade ±1σ / 2σ / 3σ around the current price on the P/L chart. */
 export const ProbRangeSelect: React.FC<{ value: 0 | 1 | 2 | 3; onChange: (value: 0 | 1 | 2 | 3) => void }> = ({ value, onChange }) => (
-  <Field label="Prob range" minWidth={110}>
+  <Field label={L('Prob range', 'Вероятность')} minWidth={110}>
     <Select
       value={String(value) as '0' | '1' | '2' | '3'}
       onChange={next => onChange(Number(next) as 0 | 1 | 2 | 3)}
-      title="Shade the price range the scenario IV gives for the Days-to-Expiration horizon"
+      title={L('Shade the price range the scenario IV gives for the Days-to-Expiration horizon', 'Закрасить диапазон цены, который даёт сценарная IV к выбранному горизонту')}
       minMenuWidth={140}
       hintPlacement="right"
       options={[
-        { value: '0', label: 'Off' },
+        { value: '0', label: L('Off', 'Выкл') },
         // normal-case: the menus' uppercase styling would turn σ into Σ
         { value: '1', label: <span className="normal-case">1σ</span>, hint: '≈ 68.3%' },
         { value: '2', label: <span className="normal-case">2σ</span>, hint: '≈ 95.4%' },
@@ -55,9 +56,9 @@ export const CurveSelect: React.FC<{ value: ChartCurve[]; onChange: (value: Char
   // The field shows the curves short: P/L + Δ + Θ; the list keeps the full names.
   const summary = CURVES.filter(([key]) => value.includes(key)).map(([key, label]) => CURVE_SYMBOLS[key] ?? label).join(' + ');
   return (
-    <Field label="Curves" minWidth={150}>
+    <Field label={L('Curves', 'Кривые')} minWidth={150}>
       <div className="relative" ref={menu.ref}>
-        <button type="button" className={`${TRIGGER} ${menu.open ? 'border-amber-500/60' : ''}`} onClick={menu.toggle} title="Choose the curves to draw; each greek gets its own axis on the right">
+        <button type="button" className={`${TRIGGER} ${menu.open ? 'border-amber-500/60' : ''}`} onClick={menu.toggle} title={L('Choose the curves to draw; each greek gets its own axis on the right', 'Выберите кривые на графике; у каждого грека своя ось справа')}>
           <span className="truncate">{summary}</span>
           <ChevronDown className={`h-3 w-3 shrink-0 text-slate-500 transition-transform ${menu.open ? 'rotate-180' : ''}`} />
         </button>
@@ -87,12 +88,12 @@ export const ExpirationSelect: React.FC<{
   value: string;
   onChange: (label: string) => void;
 }> = ({ options, value, onChange }) => (
-  <Field label="Expiration" minWidth={130}>
+  <Field label={L('Expiration', 'Экспирация')} minWidth={130}>
     <Select
       value={options.some(o => o.label === value) ? value : options[0]?.label ?? ''}
       onChange={onChange}
       disabled={options.length === 0}
-      title="Build the P/L curves and the Days-to-Expiration slider for this expiration of the position"
+      title={L('Build the P/L curves and the Days-to-Expiration slider for this expiration of the position', 'Строить кривые P/L и ползунок дней для этой экспирации позиции')}
       options={options.map(option => ({
         value: option.label,
         label: <>{option.label} <span className="font-mono text-slate-500">({Math.max(0, option.dte)})</span></>
@@ -102,10 +103,10 @@ export const ExpirationSelect: React.FC<{
 );
 
 const MODELS: Array<[PricingModel, string, string]> = [
-  [PricingModel.BLACK_SCHOLES, 'Black-Scholes', 'European · index options (SPX, NDX)'],
-  [PricingModel.BINOMIAL, 'Binomial', 'American · most accurate · slower'],
-  [PricingModel.BJERKSUND_STENSLAND, 'Bjerksund-St.', 'American · fast · slight lower bound'],
-  [PricingModel.WHALEY, 'Whaley', 'American · fast']
+  [PricingModel.BLACK_SCHOLES, 'Black-Scholes', L('European · index options (SPX, NDX)', 'Европейский · индексные опционы (SPX, NDX)')],
+  [PricingModel.BINOMIAL, 'Binomial', L('American · most accurate · slower', 'Американский · самый точный · медленнее')],
+  [PricingModel.BJERKSUND_STENSLAND, 'Bjerksund-St.', L('American · fast · slight lower bound', 'Американский · быстрый · чуть занижает')],
+  [PricingModel.WHALEY, 'Whaley', L('American · fast', 'Американский · быстрый')]
 ];
 
 /**
@@ -113,7 +114,7 @@ const MODELS: Array<[PricingModel, string, string]> = [
  * Theo and greeks. Saved with the ticker's portfolio. See OPTION-MATH.md.
  */
 export const ModelSelect: React.FC<{ value: PricingModel; onChange: (model: PricingModel) => void }> = ({ value, onChange }) => (
-  <Field label="Model" minWidth={130}>
+  <Field label={L('Model', 'Модель')} minWidth={130}>
     <Select
       value={value}
       onChange={onChange}

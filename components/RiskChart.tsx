@@ -17,6 +17,7 @@ import { AnalysisPoint, ChartCurve } from '../types';
 import { calculateProbability } from '../services/blackScholes';
 import { zoomLimits, zoomWindow } from '../domain/chartZoom';
 import { formatWholePrice, layoutZoneLabels, placeVerticalLabels, polylineSpans, type LabelRequest } from '../domain/chartLabels';
+import { L } from '../i18n';
 
 interface RiskChartProps {
   data: AnalysisPoint[];
@@ -77,7 +78,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
       <div className="bg-slate-900 border border-slate-700 p-3 rounded shadow-xl text-[12px] ring-1 ring-emerald-500/20 z-50">
-        <p className="font-black text-slate-200 mb-1 border-b border-slate-800 pb-1">Price: {label.toFixed(2)}</p>
+        <p className="font-black text-slate-200 mb-1 border-b border-slate-800 pb-1">{L('Price', 'Цена')}: {label.toFixed(2)}</p>
         <div className="space-y-1 mt-2">
             {payload.map((entry: any, index: number) => (
               <div key={index} className="flex justify-between gap-4">
@@ -536,14 +537,14 @@ const RiskChart: React.FC<RiskChartProps> = ({
           <button 
             onClick={() => handleZoom(-1, 0.25)} 
             className="p-1.5 hover:bg-slate-800 text-slate-100 hover:text-amber-400 transition-all border-r border-slate-800" 
-            title="Zoom In"
+            title={L('Zoom In', 'Приблизить')}
           >
             <Plus className="w-3.5 h-3.5" />
           </button>
           <button 
             onClick={() => handleZoom(1, 0.25)} 
             className="p-1.5 hover:bg-slate-800 text-slate-100 hover:text-amber-400 transition-all border-r border-slate-800" 
-            title="Zoom Out"
+            title={L('Zoom Out', 'Отдалить')}
           >
             <Minus className="w-3.5 h-3.5" />
           </button>
@@ -552,15 +553,15 @@ const RiskChart: React.FC<RiskChartProps> = ({
             className="p-1.5 hover:bg-slate-800 transition-all flex items-center gap-1.5 px-3 text-slate-100 hover:text-amber-400"
           >
             <RefreshCcw className="w-3.5 h-3.5" />
-            <span className="text-[9px] font-black uppercase tracking-tighter">Reset</span>
+            <span className="text-[9px] font-black uppercase tracking-tighter">{L('Reset', 'Сброс')}</span>
           </button>
         </div>
       </div>
 
       {currentSpot === null && (
         <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-slate-950/90 px-3 py-1.5 shadow-2xl">
-          <span className="text-[9px] font-black uppercase tracking-widest text-amber-500">No current price</span>
-          <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">Press Refresh to fetch one</span>
+          <span className="text-[9px] font-black uppercase tracking-widest text-amber-500">{L('No current price', 'Нет текущей цены')}</span>
+          <span className="text-[9px] font-bold uppercase tracking-widest text-slate-500">{L('Press Refresh to fetch one', 'Нажмите обновление')}</span>
         </div>
       )}
 
@@ -629,10 +630,10 @@ const RiskChart: React.FC<RiskChartProps> = ({
           <Customized component={<ZoneProbabilityLabels zones={zones} onModeChange={setZoneMode} />} />
 
           {showPnl && !compare && (
-          <Area yAxisId="pnl" type="monotone" dataKey="profitAtExp" stroke="#10b981" fill="url(#colorProfitExp)" strokeWidth={2} name={expLabels[0] ? `Exp P&L ${expLabels[0]}` : 'Exp P&L'} isAnimationActive={false} connectNulls />
+          <Area yAxisId="pnl" type="monotone" dataKey="profitAtExp" stroke="#10b981" fill="url(#colorProfitExp)" strokeWidth={2} name={expLabels[0] ? L(`Exp P&L ${expLabels[0]}`, `P&L эксп. ${expLabels[0]}`) : L('Exp P&L', 'P&L эксп.')} isAnimationActive={false} connectNulls />
           )}
           {showPnl && !compare && (
-          <Area yAxisId="pnl" type="monotone" dataKey="profitNow" stroke="#ec4899" fill="url(#colorProfitNow)" strokeWidth={2} name="Now P&L" isAnimationActive={false} connectNulls />
+          <Area yAxisId="pnl" type="monotone" dataKey="profitNow" stroke="#ec4899" fill="url(#colorProfitNow)" strokeWidth={2} name={L('Now P&L', 'P&L сейчас')} isAnimationActive={false} connectNulls />
           )}
 
           {/* One flat list of lines: recharts does not look inside fragments, so
@@ -643,8 +644,8 @@ const RiskChart: React.FC<RiskChartProps> = ({
             const lines: React.ReactElement[] = [];
             if (own.includes('pnl')) {
               lines.push(
-                <Line key={`pf-${pf.id}-exp`} yAxisId="pnl" type="monotone" dataKey={(d: any) => d.portfolios?.[i]?.exp ?? null} stroke={pf.color} strokeWidth={width} name={`P${pf.id} Exp${pf.expLabel ? ` ${pf.expLabel}` : ''}`} dot={false} isAnimationActive={false} connectNulls />,
-                <Line key={`pf-${pf.id}-now`} yAxisId="pnl" type="monotone" dataKey={(d: any) => d.portfolios?.[i]?.now ?? null} stroke={pf.color} strokeWidth={width - 0.5} strokeDasharray="5 4" strokeOpacity={0.85} name={`P${pf.id} Now`} dot={false} isAnimationActive={false} connectNulls />,
+                <Line key={`pf-${pf.id}-exp`} yAxisId="pnl" type="monotone" dataKey={(d: any) => d.portfolios?.[i]?.exp ?? null} stroke={pf.color} strokeWidth={width} name={`P${pf.id} ${L('Exp', 'эксп.')}${pf.expLabel ? ` ${pf.expLabel}` : ''}`} dot={false} isAnimationActive={false} connectNulls />,
+                <Line key={`pf-${pf.id}-now`} yAxisId="pnl" type="monotone" dataKey={(d: any) => d.portfolios?.[i]?.now ?? null} stroke={pf.color} strokeWidth={width - 0.5} strokeDasharray="5 4" strokeOpacity={0.85} name={L(`P${pf.id} Now`, `P${pf.id} сейчас`)} dot={false} isAnimationActive={false} connectNulls />,
               );
             }
             for (const curve of greekCurves) {
@@ -684,7 +685,7 @@ const RiskChart: React.FC<RiskChartProps> = ({
           ))}
 
           {showPnl && data[0]?.profitWhatIf !== undefined && (
-            <Line yAxisId="pnl" type="monotone" dataKey="profitWhatIf" stroke="#3b82f6" strokeWidth={2} strokeDasharray="5 5" name="What-if P&L" dot={false} isAnimationActive={false} connectNulls />
+            <Line yAxisId="pnl" type="monotone" dataKey="profitWhatIf" stroke="#3b82f6" strokeWidth={2} strokeDasharray="5 5" name={L('What-if P&L', 'P&L «что если»')} dot={false} isAnimationActive={false} connectNulls />
           )}
 
           {showPnl && !compare && data[0]?.extraExpProfits?.map((_, i) => (
@@ -696,7 +697,7 @@ const RiskChart: React.FC<RiskChartProps> = ({
               stroke={EXTRA_EXP_COLORS[i % EXTRA_EXP_COLORS.length]}
               strokeWidth={1.5}
               strokeDasharray="5 4"
-              name={expLabels[i + 1] ? `Exp P&L ${expLabels[i + 1]}` : `Exp +${i + 2}`}
+              name={expLabels[i + 1] ? L(`Exp P&L ${expLabels[i + 1]}`, `P&L эксп. ${expLabels[i + 1]}`) : L(`Exp +${i + 2}`, `Эксп. +${i + 2}`)}
               dot={false} 
               isAnimationActive={false} 
               connectNulls

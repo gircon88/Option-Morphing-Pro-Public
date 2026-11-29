@@ -111,6 +111,8 @@ export interface VariantTemplate {
   note?: string;
   /** «Эквивалентная позиция …»: the strategy it points to. */
   ref?: number;
+  /** The catalog line the variant was parsed from (looked up for the English text). */
+  raw?: string;
 }
 
 export type ExpirationPlan = 'single' | 'calendar' | 'nearest';
@@ -278,10 +280,10 @@ export function strategyPlan(strategy: CatalogStrategy, all: CatalogStrategy[]):
       if (eq) {
         const wanted = normName(eq[1]);
         const target = all.find(s => s.no !== no && normName(s.overview.name || s.title).startsWith(wanted.slice(0, 24)));
-        return { label, legs: null, ref: target?.no, note: target ? undefined : 'Эквивалентная позиция' };
+        return { label, legs: null, ref: target?.no, note: target ? undefined : 'Эквивалентная позиция', raw: text };
       }
       const legs = parseVariantLegs(text);
-      return { label, legs, note: legs ? variantNote(text) : 'Описание без однозначного набора ног' };
+      return { label, legs, note: legs ? variantNote(text) : 'Описание без однозначного набора ног', raw: text };
     });
   }
   return { slots: SLOT_LAYOUT[no] ?? {}, expirations, widthUnit, defaultWidth, variants };

@@ -3,19 +3,20 @@ import { MENU_PANEL, menuItem } from './ui/menu';
 import { Activity, ChevronDown, Globe, Zap } from 'lucide-react';
 import { DataSource } from '../types';
 import { useDropdown } from './useDropdown';
+import { L } from '../i18n';
 
 const SOURCES = [
-  [DataSource.MANUAL, 'Public Feed', Activity],
-  [DataSource.IBKR, 'IBKR Direct', Zap]
+  [DataSource.MANUAL, L('Public Feed', 'Публичные данные'), Activity],
+  [DataSource.IBKR, L('IBKR Direct', 'IBKR напрямую'), Zap]
 ] as const;
 
 const NOTES: Partial<Record<DataSource, string>> = {
-  [DataSource.MANUAL]: 'CBOE / Yahoo public feeds, refreshed on the timer',
-  [DataSource.IBKR]: 'Your IBKR Client Portal Gateway session'
+  [DataSource.MANUAL]: L('CBOE / Yahoo public feeds, refreshed on the timer', 'Публичные данные CBOE / Yahoo, обновляются по таймеру'),
+  [DataSource.IBKR]: L('Your IBKR Client Portal Gateway session', 'Ваша сессия IBKR Client Portal Gateway')
 };
 
 const DataHubMenu: React.FC<{ value: DataSource; onChange: (source: DataSource) => void }> = ({ value, onChange }) => {
-  const label = SOURCES.find(([source]) => source === value)?.[1] || 'Data Hub';
+  const label = SOURCES.find(([source]) => source === value)?.[1] || L('Data Hub', 'Источник данных');
   const menu = useDropdown();
   return (
     <div className="relative" ref={menu.ref}>

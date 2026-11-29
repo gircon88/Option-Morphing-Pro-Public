@@ -13,6 +13,7 @@ import { loadJournal } from './storage';
 import ToolShell from './ToolShell';
 import { Chip, INPUT, LABEL, Panel, Stat, fmt, signed } from './toolUi';
 import { usePersistentState } from '../usePersistentState';
+import { L } from '../../i18n';
 
 type Quote = { bid?: number; ask?: number; last?: number };
 /** Marks by trade id: one closing price per leg (null where none is known). */
@@ -33,7 +34,7 @@ const DateField: React.FC<{ label: string; value?: string; onChange: (iso: strin
   useEffect(() => { if (!focused.current) setText(formatJournalDate(value)); }, [value]);
   const parsed = parseJournalDate(text, value);
   return (
-    <label className="flex items-center gap-1 text-[9px] text-slate-500" title="Date in DD.MM.YYYY">
+    <label className="flex items-center gap-1 text-[9px] text-slate-500" title={L('Date in DD.MM.YYYY', 'Дата в формате ДД.ММ.ГГГГ')}>
       {label}
       <input
         value={text}
@@ -41,7 +42,7 @@ const DateField: React.FC<{ label: string; value?: string; onChange: (iso: strin
         onChange={e => { setText(e.target.value); const iso = parseJournalDate(e.target.value, value); if (iso) onChange(iso); }}
         onBlur={() => { focused.current = false; setText(formatJournalDate(value)); }}
         onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
-        placeholder="DD.MM.YYYY"
+        placeholder={L('DD.MM.YYYY', 'ДД.ММ.ГГГГ')}
         className={`${INPUT} w-24 text-center ${parsed || !text ? '' : '!border-rose-500'}`}
       />
     </label>
@@ -140,22 +141,22 @@ const TradeCard: React.FC<{
       title={
         <div className="flex items-center gap-2 normal-case tracking-normal">
           <span className="rounded px-1.5 text-[9px] font-black text-slate-950" style={{ background: color }}>P{trade.portfolio}</span>
-          <input value={trade.name} onChange={e => onChange({ name: e.target.value })} title="Trade name — trades with the same name are grouped in the statistics" className="w-56 rounded border border-transparent bg-transparent px-1 text-[11px] font-black text-slate-100 outline-none hover:border-slate-700 focus:border-amber-500" />
-          <span className="text-[9px] font-bold text-slate-500">{trade.symbol} · {describeLegs(trade.legs)}{trade.spotAtOpen ? ` · spot at open ${trade.spotAtOpen.toFixed(2)}` : ''}</span>
+          <input value={trade.name} onChange={e => onChange({ name: e.target.value })} title={L('Trade name — trades with the same name are grouped in the statistics', 'Название сделки — сделки с одинаковым названием группируются в статистике')} className="w-56 rounded border border-transparent bg-transparent px-1 text-[11px] font-black text-slate-100 outline-none hover:border-slate-700 focus:border-amber-500" />
+          <span className="text-[9px] font-bold text-slate-500">{trade.symbol} · {describeLegs(trade.legs)}{trade.spotAtOpen ? L(` · spot at open ${trade.spotAtOpen.toFixed(2)}`, ` · цена при открытии ${trade.spotAtOpen.toFixed(2)}`) : ''}</span>
         </div>
       }
       right={
         <div className="flex items-center gap-3">
-          <span className={`font-mono text-[12px] font-black ${pnlTone(pnlNow)}`} title={isOpen ? 'Unrealized P/L at closing prices (longs at the bid, shorts at the ask), before commission' : 'Realized P/L after commission'}>{money(pnlNow)}</span>
-          {onSave && <button onClick={onSave} title="Save the changes and leave edit mode" className="rounded-md border border-emerald-500/40 bg-emerald-500/10 p-1 text-emerald-400 hover:bg-emerald-500/20 active:scale-95"><Save className="h-3.5 w-3.5" /></button>}
-          {onCancel && <button onClick={onCancel} title="Discard the changes" className="rounded-md border border-slate-700 p-1 text-slate-400 hover:text-rose-400 active:scale-95"><X className="h-3.5 w-3.5" /></button>}
+          <span className={`font-mono text-[12px] font-black ${pnlTone(pnlNow)}`} title={isOpen ? L('Unrealized P/L at closing prices (longs at the bid, shorts at the ask), before commission', 'Нереализованный P/L по ценам закрытия (покупки по bid, продажи по ask), без комиссии') : L('Realized P/L after commission', 'Реализованный P/L с учётом комиссии')}>{money(pnlNow)}</span>
+          {onSave && <button onClick={onSave} title={L('Save the changes and leave edit mode', 'Сохранить изменения и выйти из редактирования')} className="rounded-md border border-emerald-500/40 bg-emerald-500/10 p-1 text-emerald-400 hover:bg-emerald-500/20 active:scale-95"><Save className="h-3.5 w-3.5" /></button>}
+          {onCancel && <button onClick={onCancel} title={L('Discard the changes', 'Отменить изменения')} className="rounded-md border border-slate-700 p-1 text-slate-400 hover:text-rose-400 active:scale-95"><X className="h-3.5 w-3.5" /></button>}
         </div>
       }
     >
       <div className="overflow-x-auto">
         <table className="table-auto text-right font-mono text-[11px] tabular-nums [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
           <thead className={LABEL}>
-            <tr><th className="px-1 py-1 text-left">Side</th><th className="px-1">Qty</th><th className="px-1 text-left">Exp</th><th className="px-1">Strike</th><th className="px-1 text-left">Type</th><th className="px-1">Entry</th>{isOpen && <th className="px-1">Mark</th>}<th className="px-1">Exit</th><th className="px-1">P/L</th><th /></tr>
+            <tr><th className="px-1 py-1 text-left">{L('Side', 'Сторона')}</th><th className="px-1">{L('Qty', 'Кол-во')}</th><th className="px-1 text-left">{L('Exp', 'Эксп.')}</th><th className="px-1">{L('Strike', 'Страйк')}</th><th className="px-1 text-left">{L('Type', 'Тип')}</th><th className="px-1">{L('Entry', 'Вход')}</th>{isOpen && <th className="px-1">{L('Mark', 'Оценка')}</th>}<th className="px-1">{L('Exit', 'Выход')}</th><th className="px-1">P/L</th><th /></tr>
           </thead>
           <tbody>
             {trade.legs.map((leg, i) => {
@@ -169,9 +170,9 @@ const TradeCard: React.FC<{
                   <td className="px-1 text-left"><Select size="compact" value={leg.type} onChange={type => setLeg(i, { type })} options={TYPE_OPTIONS} className={`min-w-[66px] ${leg.type === OptionType.CALL ? '!text-emerald-400' : leg.type === OptionType.PUT ? '!text-rose-400' : '!text-blue-400'}`} /></td>
                   <td className="px-1"><NumberInput value={leg.entry} decimals={2} min={0} onValueChange={v => setLeg(i, { entry: v })} className={`${CELL_INPUT} w-[72px] text-right`} /></td>
                   {isOpen && <td className="px-1 text-slate-400">{fmt(marks[i], 2)}</td>}
-                  <td className="px-1"><NumberInput value={draft[i]} decimals={2} min={0} onValueChange={v => setExit(i, v)} className={`${CELL_INPUT} w-[72px] text-right`} title={isOpen ? 'Exit price for Close (prefilled with the mark)' : 'Exit price'} /></td>
+                  <td className="px-1"><NumberInput value={draft[i]} decimals={2} min={0} onValueChange={v => setExit(i, v)} className={`${CELL_INPUT} w-[72px] text-right`} title={isOpen ? L('Exit price for Close (prefilled with the mark)', 'Цена выхода для закрытия (заполнена текущей оценкой)') : L('Exit price', 'Цена выхода')} /></td>
                   <td className={`px-1 ${pnlTone(legPnl)}`}>{money(legPnl)}</td>
-                  <td className="px-1"><button onClick={() => removeLeg(i)} title="Remove this leg" className="text-slate-700 hover:text-rose-500"><Trash2 className="h-3.5 w-3.5" /></button></td>
+                  <td className="px-1"><button onClick={() => removeLeg(i)} title={L('Remove this leg', 'Удалить ногу')} className="text-slate-700 hover:text-rose-500"><Trash2 className="h-3.5 w-3.5" /></button></td>
                 </tr>
               );
             })}
@@ -179,22 +180,22 @@ const TradeCard: React.FC<{
         </table>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <button onClick={addLeg} className="flex items-center gap-1 rounded-md border border-slate-700 px-2 py-0.5 text-[9px] font-black uppercase text-slate-400 hover:text-amber-500"><Plus className="h-3 w-3" /> Leg</button>
-        <span className="text-[9px] text-slate-500">{cost >= 0 ? 'Debit' : 'Credit'} {fmt(Math.abs(cost), 0)}</span>
-        <DateField label="Opened" value={trade.openedAt} onChange={openedAt => onChange({ openedAt })} />
-        {!isOpen && <DateField label="Closed" value={trade.closedAt} onChange={closedAt => onChange({ closedAt })} />}
-        <label className="flex items-center gap-1 text-[9px] text-slate-500">Commission
+        <button onClick={addLeg} className="flex items-center gap-1 rounded-md border border-slate-700 px-2 py-0.5 text-[9px] font-black uppercase text-slate-400 hover:text-amber-500"><Plus className="h-3 w-3" /> {L('Leg', 'Нога')}</button>
+        <span className="text-[9px] text-slate-500">{cost >= 0 ? L('Debit', 'Дебет') : L('Credit', 'Кредит')} {fmt(Math.abs(cost), 0)}</span>
+        <DateField label={L('Opened', 'Открыта')} value={trade.openedAt} onChange={openedAt => onChange({ openedAt })} />
+        {!isOpen && <DateField label={L('Closed', 'Закрыта')} value={trade.closedAt} onChange={closedAt => onChange({ closedAt })} />}
+        <label className="flex items-center gap-1 text-[9px] text-slate-500">{L('Commission', 'Комиссия')}
           <NumberInput value={trade.commission} decimals={2} min={0} onValueChange={v => onChange({ commission: v })} className={`${INPUT} w-20`} />
         </label>
-        <input value={trade.notes} onChange={e => onChange({ notes: e.target.value })} placeholder="Notes: why you entered, the plan, what happened" title="Free notes for this trade" className={`${INPUT} min-w-[220px] flex-1 font-sans`} />
+        <input value={trade.notes} onChange={e => onChange({ notes: e.target.value })} placeholder={L('Notes: why you entered, the plan, what happened', 'Заметки: почему вошли, план, что произошло')} title={L('Free notes for this trade', 'Свободные заметки по сделке')} className={`${INPUT} min-w-[220px] flex-1 font-sans`} />
         {isOpen && onClose && (
-          <button onClick={() => onClose(draft)} disabled={draft.some(d => d === null)} title="Close the trade at the Exit prices and save it to the closed trades" className="flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1 text-[9px] font-black uppercase text-slate-950 disabled:opacity-40">
-            <CheckCircle2 className="h-3.5 w-3.5" /> Close &amp; Save
+          <button onClick={() => onClose(draft)} disabled={draft.some(d => d === null)} title={L('Close the trade at the Exit prices and save it to the closed trades', 'Закрыть сделку по ценам выхода и сохранить в закрытые')} className="flex items-center gap-1 rounded-lg bg-amber-500 px-3 py-1 text-[9px] font-black uppercase text-slate-950 disabled:opacity-40">
+            <CheckCircle2 className="h-3.5 w-3.5" /> {L('Close & Save', 'Закрыть и сохранить')}
           </button>
         )}
         {onDelete && (
           <button onClick={onDelete} className="flex items-center gap-1 rounded-lg border border-rose-500/30 px-2 py-1 text-[9px] font-black uppercase text-rose-400">
-            <Trash2 className="h-3.5 w-3.5" /> {confirmingDelete ? 'Sure?' : 'Delete'}
+            <Trash2 className="h-3.5 w-3.5" /> {confirmingDelete ? L('Sure?', 'Точно?') : L('Delete', 'Удалить')}
           </button>
         )}
       </div>
@@ -259,9 +260,9 @@ const StrategyJournal: React.FC = () => {
   const exportXlsx = () => {
     const t = journalTables(trades);
     download(`journal-${stamp()}.xlsx`, buildXlsx([
-      { name: 'Trades', rows: t.trades, widths: [24, 8, 9, 8, 11, 11, 9, 40, 16, 11, 12, 11, 40] },
-      { name: 'Legs', rows: t.legs, widths: [24, 8, 9, 8, 11, 6, 6, 7, 9, 12, 9, 9, 10] },
-      { name: 'Statistics', rows: t.stats, widths: [22, 12, 12, 12] },
+      { name: L('Trades', 'Сделки'), rows: t.trades, widths: [24, 8, 9, 8, 11, 11, 9, 40, 16, 11, 12, 11, 40] },
+      { name: L('Legs', 'Ноги'), rows: t.legs, widths: [24, 8, 9, 8, 11, 6, 6, 7, 9, 12, 9, 9, 10] },
+      { name: L('Statistics', 'Статистика'), rows: t.stats, widths: [22, 12, 12, 12] },
     ]), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
   };
   const exportCsv = () => download(`journal-${stamp()}.csv`, buildCsv(journalTables(trades).trades), 'text/csv;charset=utf-8');
@@ -270,37 +271,37 @@ const StrategyJournal: React.FC = () => {
 
   return (
     <ToolShell
-      title="Trade Journal"
-      subtitle="Portfolios recorded as trades, closed with P/L and statistics"
+      title={L('Trade Journal', 'Журнал сделок')}
+      subtitle={L('Portfolios recorded as trades, closed with P/L and statistics', 'Портфели, записанные как сделки, закрытия с P/L и статистика')}
       onRefresh={() => void refreshMarks()}
       loading={marking}
       actions={
         <div className="flex items-center gap-1">
-          <button onClick={exportXlsx} disabled={!trades.length} title="Export the journal to Excel: sheets Trades, Legs and Statistics" className="flex items-center gap-1 rounded-lg border border-emerald-500/30 px-2 py-1.5 text-[9px] font-black uppercase text-emerald-400 hover:bg-emerald-500/10 active:scale-95 disabled:opacity-40"><FileSpreadsheet className="h-3.5 w-3.5" /> Excel</button>
-          <button onClick={exportCsv} disabled={!trades.length} title="Export the trades to CSV (semicolon-separated, UTF-8)" className="flex items-center gap-1 rounded-lg border border-slate-700 px-2 py-1.5 text-[9px] font-black uppercase text-slate-300 hover:bg-slate-800 active:scale-95 disabled:opacity-40"><FileText className="h-3.5 w-3.5" /> CSV</button>
+          <button onClick={exportXlsx} disabled={!trades.length} title={L('Export the journal to Excel: sheets Trades, Legs and Statistics', 'Экспорт журнала в Excel: листы «Сделки», «Ноги» и «Статистика»')} className="flex items-center gap-1 rounded-lg border border-emerald-500/30 px-2 py-1.5 text-[9px] font-black uppercase text-emerald-400 hover:bg-emerald-500/10 active:scale-95 disabled:opacity-40"><FileSpreadsheet className="h-3.5 w-3.5" /> Excel</button>
+          <button onClick={exportCsv} disabled={!trades.length} title={L('Export the trades to CSV (semicolon-separated, UTF-8)', 'Экспорт сделок в CSV (разделитель «;», UTF-8)')} className="flex items-center gap-1 rounded-lg border border-slate-700 px-2 py-1.5 text-[9px] font-black uppercase text-slate-300 hover:bg-slate-800 active:scale-95 disabled:opacity-40"><FileText className="h-3.5 w-3.5" /> CSV</button>
         </div>
       }
     >
       <div className="mb-3 flex flex-wrap gap-2">
-        <Stat label="Open" value={stats.open} note={`unrealized ${money(unrealizedTotal)}`} tone="amber" />
-        <Stat label="Closed" value={stats.closed} note={`${stats.wins} win · ${stats.losses} loss`} />
-        <Stat label="Win rate" value={fmt(stats.winRate, 0, '%')} />
-        <Stat label="Realized P/L" value={money(stats.total)} tone={stats.total > 0 ? 'green' : stats.total < 0 ? 'red' : 'default'} />
-        <Stat label="Avg win / loss" value={`${money(stats.avgWin)} / ${money(stats.avgLoss)}`} />
-        <Stat label="Profit factor" value={fmt(stats.profitFactor, 2)} title="Gross profit / gross loss" />
-        <Stat label="Avg days held" value={fmt(stats.avgDays, 1)} />
+        <Stat label={L('Open', 'Открытые')} value={stats.open} note={L(`unrealized ${money(unrealizedTotal)}`, `нереализованный ${money(unrealizedTotal)}`)} tone="amber" />
+        <Stat label={L('Closed', 'Закрытые')} value={stats.closed} note={L(`${stats.wins} win · ${stats.losses} loss`, `${stats.wins} в плюс · ${stats.losses} в минус`)} />
+        <Stat label={L('Win rate', 'Доля прибыльных')} value={fmt(stats.winRate, 0, '%')} />
+        <Stat label={L('Realized P/L', 'Реализованный P/L')} value={money(stats.total)} tone={stats.total > 0 ? 'green' : stats.total < 0 ? 'red' : 'default'} />
+        <Stat label={L('Avg win / loss', 'Средн. прибыль / убыток')} value={`${money(stats.avgWin)} / ${money(stats.avgLoss)}`} />
+        <Stat label={L('Profit factor', 'Профит-фактор')} value={fmt(stats.profitFactor, 2)} title={L('Gross profit / gross loss', 'Валовая прибыль / валовой убыток')} />
+        <Stat label={L('Avg days held', 'Средн. дней в сделке')} value={fmt(stats.avgDays, 1)} />
       </div>
 
       <div className="mb-3 flex items-center gap-1">
-        <Chip on={view === 'open'} onClick={() => setView('open')}>Open ({open.length})</Chip>
-        <Chip on={view === 'closed'} onClick={() => setView('closed')}>Closed ({closed.length})</Chip>
-        <Chip on={view === 'stats'} onClick={() => setView('stats')}>By strategy</Chip>
-        <span className="ml-3 text-[9px] text-slate-600">Record a portfolio with the <BookMarked className="inline h-3 w-3" /> button in Portfolio Composition.</span>
+        <Chip on={view === 'open'} onClick={() => setView('open')}>{L('Open', 'Открытые')} ({open.length})</Chip>
+        <Chip on={view === 'closed'} onClick={() => setView('closed')}>{L('Closed', 'Закрытые')} ({closed.length})</Chip>
+        <Chip on={view === 'stats'} onClick={() => setView('stats')}>{L('By strategy', 'По стратегиям')}</Chip>
+        <span className="ml-3 text-[9px] text-slate-600">{L('Record a portfolio with the', 'Запишите портфель кнопкой')} <BookMarked className="inline h-3 w-3" /> {L('button in Portfolio Composition.', 'в «Составе портфеля».')}</span>
       </div>
 
       {view === 'open' && (
         <div className="flex flex-col gap-3">
-          {!open.length && <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-[10px] text-slate-500">No open trades.</div>}
+          {!open.length && <div className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-[10px] text-slate-500">{L('No open trades.', 'Открытых сделок нет.')}</div>}
           {open.map(trade => (
             <TradeCard
               key={trade.id}
@@ -317,17 +318,17 @@ const StrategyJournal: React.FC = () => {
           ))}
           {open.length > 0 && (
             <button onClick={() => void refreshMarks()} className="flex items-center gap-1 self-start rounded-lg border border-slate-800 px-2 py-1 text-[9px] font-black uppercase text-slate-500 hover:text-amber-500 active:scale-95">
-              <RefreshCcw className={`h-3 w-3 ${marking ? 'animate-spin text-amber-500' : ''}`} /> {marking ? 'Updating marks…' : 'Update marks'}
+              <RefreshCcw className={`h-3 w-3 ${marking ? 'animate-spin text-amber-500' : ''}`} /> {marking ? L('Updating marks…', 'Обновляю оценки…') : L('Update marks', 'Обновить оценки')}
             </button>
           )}
         </div>
       )}
 
       {view === 'closed' && (
-        <Panel title="Closed trades">
+        <Panel title={L('Closed trades', 'Закрытые сделки')}>
           {closed.length ? (
             <table className="w-full text-right font-mono text-[11px] tabular-nums">
-              <thead className={LABEL}><tr><th className="px-2 py-1 text-left">Trade</th><th className="px-2 text-left">Symbol</th><th className="px-2">Opened</th><th className="px-2">Closed</th><th className="px-2">Entry</th><th className="px-2">Fees</th><th className="px-2">P/L</th><th className="px-2 text-left">Notes</th><th /></tr></thead>
+              <thead className={LABEL}><tr><th className="px-2 py-1 text-left">{L('Trade', 'Сделка')}</th><th className="px-2 text-left">{L('Symbol', 'Тикер')}</th><th className="px-2">{L('Opened', 'Открыта')}</th><th className="px-2">{L('Closed', 'Закрыта')}</th><th className="px-2">{L('Entry', 'Вход')}</th><th className="px-2">{L('Fees', 'Комиссия')}</th><th className="px-2">P/L</th><th className="px-2 text-left">{L('Notes', 'Заметки')}</th><th /></tr></thead>
               <tbody>
                 {closed.map(trade => {
                   const pnl = realizedPnl(trade);
@@ -343,9 +344,9 @@ const StrategyJournal: React.FC = () => {
                       <td className={`px-2 font-black ${pnlTone(pnl)}`}>{money(pnl)}</td>
                       <td className="max-w-[280px] truncate px-2 text-left font-sans text-slate-500" title={trade.notes}>{trade.notes}</td>
                       <td className="px-2 whitespace-nowrap">
-                        <button onClick={() => (editing === trade.id ? stopEdit() : startEdit(trade))} title="Edit the trade: legs, prices, dates, commission, notes" className={`mr-2 ${editing === trade.id ? 'text-amber-500' : 'text-slate-500 hover:text-amber-500'}`}><Pencil className="h-3.5 w-3.5" /></button>
-                        <button onClick={() => update(trade.id, { status: 'open', closedAt: undefined, legs: trade.legs.map(l => ({ ...l, exit: undefined })) })} title="Reopen" className="mr-2 text-slate-500 hover:text-amber-500"><RotateCcw className="h-3.5 w-3.5" /></button>
-                        <button onClick={() => (confirmDelete === trade.id ? (commit(trades.filter(t => t.id !== trade.id)), setConfirmDelete(null)) : setConfirmDelete(trade.id))} title="Delete" className={confirmDelete === trade.id ? 'text-rose-400' : 'text-slate-600 hover:text-rose-400'}><Trash2 className="h-3.5 w-3.5" /></button>
+                        <button onClick={() => (editing === trade.id ? stopEdit() : startEdit(trade))} title={L('Edit the trade: legs, prices, dates, commission, notes', 'Редактировать сделку: ноги, цены, даты, комиссию, заметки')} className={`mr-2 ${editing === trade.id ? 'text-amber-500' : 'text-slate-500 hover:text-amber-500'}`}><Pencil className="h-3.5 w-3.5" /></button>
+                        <button onClick={() => update(trade.id, { status: 'open', closedAt: undefined, legs: trade.legs.map(l => ({ ...l, exit: undefined })) })} title={L('Reopen', 'Открыть заново')} className="mr-2 text-slate-500 hover:text-amber-500"><RotateCcw className="h-3.5 w-3.5" /></button>
+                        <button onClick={() => (confirmDelete === trade.id ? (commit(trades.filter(t => t.id !== trade.id)), setConfirmDelete(null)) : setConfirmDelete(trade.id))} title={L('Delete', 'Удалить')} className={confirmDelete === trade.id ? 'text-rose-400' : 'text-slate-600 hover:text-rose-400'}><Trash2 className="h-3.5 w-3.5" /></button>
                       </td>
                     </tr>
                     {editing === trade.id && draftTrade && (
@@ -365,15 +366,15 @@ const StrategyJournal: React.FC = () => {
                 })}
               </tbody>
             </table>
-          ) : <div className="text-[10px] text-slate-500">No closed trades yet.</div>}
+          ) : <div className="text-[10px] text-slate-500">{L('No closed trades yet.', 'Закрытых сделок пока нет.')}</div>}
         </Panel>
       )}
 
       {view === 'stats' && (
-        <Panel title="By strategy (trade name)">
+        <Panel title={L('By strategy (trade name)', 'По стратегиям (названию сделки)')}>
           {stats.byName.length ? (
             <table className="w-full text-right font-mono text-[11px] tabular-nums">
-              <thead className={LABEL}><tr><th className="px-2 py-1 text-left">Strategy</th><th className="px-2">Trades</th><th className="px-2">Win rate</th><th className="px-2">Total P/L</th><th className="px-2">Avg P/L</th></tr></thead>
+              <thead className={LABEL}><tr><th className="px-2 py-1 text-left">{L('Strategy', 'Стратегия')}</th><th className="px-2">{L('Trades', 'Сделок')}</th><th className="px-2">{L('Win rate', 'Доля прибыльных')}</th><th className="px-2">{L('Total P/L', 'Итого P/L')}</th><th className="px-2">{L('Avg P/L', 'Средн. P/L')}</th></tr></thead>
               <tbody>
                 {stats.byName.map(row => (
                   <tr key={row.name} className="border-b border-slate-800/40">
@@ -386,7 +387,7 @@ const StrategyJournal: React.FC = () => {
                 ))}
               </tbody>
             </table>
-          ) : <div className="text-[10px] text-slate-500">Statistics appear once trades are closed. Name trades by strategy (e.g. “Iron condor”) to compare them here.</div>}
+          ) : <div className="text-[10px] text-slate-500">{L('Statistics appear once trades are closed. Name trades by strategy (e.g. “Iron condor”) to compare them here.', 'Статистика появится, когда сделки будут закрыты. Называйте сделки по стратегии (например, «Железный кондор»), чтобы сравнивать их здесь.')}</div>}
         </Panel>
       )}
 

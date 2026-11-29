@@ -4,6 +4,7 @@ import { OptionLeg, OptionType, PricingModel } from '../../types';
 import ToolShell from './ToolShell';
 import { loadPortfolio, savePortfolio } from './storage';
 import { useMarketWorkspace } from './useMarketWorkspace';
+import { L } from '../../i18n';
 
 const StandaloneOptionBoard: React.FC = () => {
   const market = useMarketWorkspace();
@@ -35,7 +36,7 @@ const StandaloneOptionBoard: React.FC = () => {
   }, [market.chain, market.quote?.iv]);
 
   return (
-    <ToolShell title="Option Board" subtitle={`${market.chain?.source || 'Market router'} · click bid/ask to add a leg`} symbol={market.symbol} onSymbolCommit={market.setSymbol} onRefresh={market.refresh} loading={market.loading}>
+    <ToolShell title={L('Option Board', 'Доска опционов')} subtitle={L(`${market.chain?.source || 'Market router'} · click bid/ask to add a leg`, `${market.chain?.source || 'Источник'} · нажмите bid/ask, чтобы добавить ногу`)} symbol={market.symbol} onSymbolCommit={market.setSymbol} onRefresh={market.refresh} loading={market.loading}>
       {market.error && <div className="mb-4 rounded-lg border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">{market.error}</div>}
       <div className="rounded-2xl border border-slate-800 bg-slate-900/30 p-4">
         <OptionChain

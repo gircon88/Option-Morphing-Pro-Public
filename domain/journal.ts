@@ -1,3 +1,4 @@
+import { L } from '../i18n';
 import { OptionType } from '../types';
 
 /**
@@ -90,7 +91,7 @@ export interface JournalStats {
 const daysBetween = (a: string, b: string) => Math.max(0, (Date.parse(b) - Date.parse(a)) / 86_400_000);
 
 /** Name a trade is grouped under in the statistics: its own name without the ticker in front. */
-export const strategyKey = (trade: JournalTrade) => trade.name.trim() || 'Unnamed';
+export const strategyKey = (trade: JournalTrade) => trade.name.trim() || L('Unnamed', 'Без названия');
 
 export function journalStats(trades: JournalTrade[]): JournalStats {
   const closed = trades.filter(t => t.status === 'closed');
@@ -160,14 +161,14 @@ const round2 = (v: number | null) => (v === null ? null : Math.round(v * 100) / 
 
 /** The journal as tables for a spreadsheet: one row per trade, one row per leg, statistics. */
 export function journalTables(trades: JournalTrade[]): { trades: Cell[][]; legs: Cell[][]; stats: Cell[][] } {
-  const tradeRows: Cell[][] = [['Name', 'Symbol', 'Portfolio', 'Status', 'Opened', 'Closed', 'Days held', 'Legs', 'Open cost (debit +)', 'Commission', 'Realized P/L', 'Spot at open', 'Notes']];
-  const legRows: Cell[][] = [['Trade', 'Symbol', 'Portfolio', 'Status', 'Opened', 'Side', 'Qty', 'Type', 'Strike', 'Expiration', 'Entry', 'Exit', 'Leg P/L']];
+  const tradeRows: Cell[][] = [[L('Name', 'Название'), L('Symbol', 'Тикер'), L('Portfolio', 'Портфель'), L('Status', 'Статус'), L('Opened', 'Открыта'), L('Closed', 'Закрыта'), L('Days held', 'Дней в сделке'), L('Legs', 'Ноги'), L('Open cost (debit +)', 'Стоимость открытия (дебет +)'), L('Commission', 'Комиссия'), L('Realized P/L', 'Реализованный P/L'), L('Spot at open', 'Цена при открытии'), L('Notes', 'Заметки')]];
+  const legRows: Cell[][] = [[L('Trade', 'Сделка'), L('Symbol', 'Тикер'), L('Portfolio', 'Портфель'), L('Status', 'Статус'), L('Opened', 'Открыта'), L('Side', 'Сторона'), L('Qty', 'Кол-во'), L('Type', 'Тип'), L('Strike', 'Страйк'), L('Expiration', 'Экспирация'), L('Entry', 'Вход'), L('Exit', 'Выход'), L('Leg P/L', 'P/L ноги')]];
   for (const t of trades) {
     const days = t.closedAt ? Math.round(daysBetween(t.openedAt, t.closedAt)) : null;
-    tradeRows.push([t.name, t.symbol, `P${t.portfolio}`, t.status, formatJournalDate(t.openedAt), formatJournalDate(t.closedAt), days,
+    tradeRows.push([t.name, t.symbol, `P${t.portfolio}`, t.status === 'open' ? L('open', 'открыта') : L('closed', 'закрыта'), formatJournalDate(t.openedAt), formatJournalDate(t.closedAt), days,
       describeLegs(t.legs), round2(openCost(t.legs)), round2(t.commission || 0), round2(realizedPnl(t)), t.spotAtOpen ?? null, t.notes || '']);
     for (const l of t.legs) {
-      legRows.push([t.name, t.symbol, `P${t.portfolio}`, t.status, formatJournalDate(t.openedAt), l.side, l.quantity, l.type,
+      legRows.push([t.name, t.symbol, `P${t.portfolio}`, t.status === 'open' ? L('open', 'открыта') : L('closed', 'закрыта'), formatJournalDate(t.openedAt), l.side, l.quantity, l.type,
         l.type === OptionType.STOCK ? null : l.strike, l.type === OptionType.STOCK ? '' : l.expiration, l.entry, l.exit ?? null,
         l.exit !== undefined ? round2(legsPnl([l], [l.exit])) : null]);
     }

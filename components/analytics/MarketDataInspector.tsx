@@ -5,6 +5,7 @@ import { usePersistentState } from '../usePersistentState';
 import { useMarketWorkspace } from './useMarketWorkspace';
 import { formatDataTime } from '../../domain/marketTime';
 import { ivHistory } from '../../services/ivHistory';
+import { L } from '../../i18n';
 
 /**
  * Data diagnostics: what the sources return for a ticker — provider, data
@@ -41,17 +42,17 @@ export const InspectorPanel: React.FC<{ collapsible?: boolean }> = ({ collapsibl
   return (
     <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
       <div className={`flex items-center justify-between ${expanded ? 'mb-3' : ''}`}>
-        <button onClick={() => collapsible && setOpen(o => !o)} className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-amber-500" title={collapsible ? (expanded ? 'Collapse' : 'Expand') : undefined}>
+        <button onClick={() => collapsible && setOpen(o => !o)} className="flex items-center gap-2 text-xs font-black uppercase tracking-widest text-amber-500" title={collapsible ? (expanded ? L('Collapse', 'Свернуть') : L('Expand', 'Развернуть')) : undefined}>
           {collapsible && <ChevronDown className={`h-4 w-4 transition-transform ${expanded ? '' : '-rotate-90'}`} />}
-          Data diagnostics · {workspace.symbol}
+          {L('Data diagnostics', 'Диагностика данных')} · {workspace.symbol}
         </button>
-        {expanded && <RefreshButton onRefresh={() => { workspace.refresh(); void refreshConnections(); }} loading={workspace.loading} title="Reload the data" />}
+        {expanded && <RefreshButton onRefresh={() => { workspace.refresh(); void refreshConnections(); }} loading={workspace.loading} title={L('Reload the data', 'Перезагрузить данные')} />}
       </div>
       {expanded && <>
       <div className="grid gap-3 lg:grid-cols-3">
-        <Status title="Public market router" value={workspace.error ? 'ERROR' : workspace.chain?.source || 'WAITING'} detail={workspace.error || `${workspace.expirations.length} expirations · data ${formatDataTime(workspace.chain?.dataTime)}`} />
-        <Status title="IBKR Gateway" value={String(ibkr?.state || 'UNKNOWN')} detail={String(ibkr?.error || '')} />
-        <Status title="IV30 history" value={`${history.length} days`} detail={history.length ? `${history[0].date} … ${history[history.length - 1].date}` : 'recorded once a day per ticker'} />
+        <Status title={L('Public market router', 'Публичный источник')} value={workspace.error ? 'ERROR' : workspace.chain?.source || 'WAITING'} detail={workspace.error || L(`${workspace.expirations.length} expirations · data ${formatDataTime(workspace.chain?.dataTime)}`, `экспираций: ${workspace.expirations.length} · данные ${formatDataTime(workspace.chain?.dataTime)}`)} />
+        <Status title={L('IBKR Gateway', 'Шлюз IBKR')} value={String(ibkr?.state || 'UNKNOWN')} detail={String(ibkr?.error || '')} />
+        <Status title={L('IV30 history', 'История IV30')} value={L(`${history.length} days`, `${history.length} дн.`)} detail={history.length ? `${history[0].date} … ${history[history.length - 1].date}` : L('recorded once a day per ticker', 'записывается раз в день по тикеру')} />
       </div>
       <pre className="mt-4 max-h-[420px] overflow-auto rounded-xl border border-slate-800 bg-black/30 p-4 text-[11px] leading-5 text-slate-400">{JSON.stringify(summary, null, 2)}</pre>
       </>}
@@ -61,7 +62,7 @@ export const InspectorPanel: React.FC<{ collapsible?: boolean }> = ({ collapsibl
 
 /** Kept for direct ?tool=inspector links. */
 const MarketDataInspector: React.FC = () => (
-  <ToolShell title="Market Data Inspector" subtitle="Provider health, freshness and normalized samples"><InspectorPanel /></ToolShell>
+  <ToolShell title={L('Market Data Inspector', 'Инспектор данных')} subtitle={L('Provider health, freshness and normalized samples', 'Состояние источников, свежесть и нормализованные образцы')}><InspectorPanel /></ToolShell>
 );
 
 const Status: React.FC<{title:string;value:string;detail:string}> = ({title,value,detail}) => <div className="rounded-xl border border-slate-800 bg-slate-950/50 p-3"><div className="text-[8px] font-black uppercase tracking-widest text-slate-600">{title}</div><div className="mt-1 font-mono text-base font-black text-amber-500">{value}</div><div className="mt-1 text-[10px] text-slate-500">{detail}</div></div>;

@@ -4,6 +4,7 @@ import { ExternalLink, RefreshCcw, Settings } from 'lucide-react';
 import { commitTicker } from '../../domain/portfolioIdentity';
 import { useDropdown } from '../useDropdown';
 import { ToolEmbedContext } from './toolEmbed';
+import { L } from '../../i18n';
 
 /**
  * Analytics tools offered in the menu and as tabs of the main window. Option
@@ -12,12 +13,12 @@ import { ToolEmbedContext } from './toolEmbed';
  * from a direct ?tool= link.
  */
 export const TOOLS = [
-  ['journal', 'Journal'],
-  ['volatility', 'Volatility Lab'],
-  ['calendar', 'Calendar IV'],
-  ['orderLadder', 'Liquidity Ladder'],
-  ['smartFilter', 'Smart Filter'],
-  ['calculator', 'Calculator']
+  ['journal', L('Journal', 'Журнал')],
+  ['volatility', L('Volatility Lab', 'Волатильность')],
+  ['calendar', L('Calendar IV', 'Календарь IV')],
+  ['orderLadder', L('Liquidity Ladder', 'Ликвидность')],
+  ['smartFilter', L('Smart Filter', 'Сканер')],
+  ['calculator', L('Calculator', 'Калькулятор')]
 ] as const;
 
 export function openAnalyticsWindow(tool: string, params: Record<string, string> = {}) {
@@ -103,7 +104,7 @@ const SymbolBox: React.FC<{ committed: string; onCommit: (symbol: string) => voi
         setDraft(next);
         onCommit(next);
       }}
-      title="Type a ticker and press Enter - this window reads and saves that ticker on Enter, not on every keystroke"
+      title={L('Type a ticker and press Enter - this window reads and saves that ticker on Enter, not on every keystroke', 'Введите тикер и нажмите Enter — окно загружает и сохраняет тикер по Enter, а не на каждое нажатие клавиши')}
     >
       <input value={draft} onChange={event => setDraft(event.target.value.toUpperCase())} className="w-24 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-center font-mono text-sm font-black text-amber-500 outline-none focus:border-amber-500" />
     </form>
@@ -120,7 +121,7 @@ const ToolShell: React.FC<ToolShellProps> = props => {
  * (cached data comes back instantly, which looked like nothing happened) and
  * while the tool reports it is loading, then shows when it last refreshed.
  */
-export const RefreshButton: React.FC<{ onRefresh: () => void | Promise<unknown>; loading?: boolean; title?: string }> = ({ onRefresh, loading, title = 'Refresh' }) => {
+export const RefreshButton: React.FC<{ onRefresh: () => void | Promise<unknown>; loading?: boolean; title?: string }> = ({ onRefresh, loading, title = L('Refresh', 'Обновить') }) => {
   const [spinning, setSpinning] = useState(false);
   const [doneAt, setDoneAt] = useState<Date | null>(null);
   const busy = spinning || Boolean(loading);

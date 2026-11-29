@@ -8,6 +8,7 @@ import { loadPortfolio } from './storage';
 import ToolShell from './ToolShell';
 import MetricCard from './MetricCard';
 import { useMarketWorkspace } from './useMarketWorkspace';
+import { L } from '../../i18n';
 
 const ScenarioExplorer: React.FC = () => {
   const workspace = useMarketWorkspace();
@@ -41,10 +42,10 @@ const ScenarioExplorer: React.FC = () => {
   })), [curve, metric, legs, market.spot, model, iv, daysPassed]);
 
   return (
-    <ToolShell title="Scenario & Greeks Explorer" subtitle="P&L curves across price, volatility and time" symbol={workspace.symbol} onSymbolCommit={workspace.setSymbol} onRefresh={workspace.refresh} loading={workspace.loading}>
+    <ToolShell title={L('Scenario & Greeks Explorer', 'Сценарии и греки')} subtitle={L('P&L curves across price, volatility and time', 'Кривые P&L по цене, волатильности и времени')} symbol={workspace.symbol} onSymbolCommit={workspace.setSymbol} onRefresh={workspace.refresh} loading={workspace.loading}>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <label className="rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-[9px] font-black uppercase text-slate-500">Scenario IV<NumberInput value={iv} decimals={2} min={0} onValueChange={setIv} className="mt-1 w-full bg-transparent font-mono text-lg text-amber-500 outline-none" /></label>
-        <label className="rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-[9px] font-black uppercase text-slate-500">Days passed<NumberInput integer min={0} value={daysPassed} onValueChange={setDaysPassed} className="mt-1 w-full bg-transparent font-mono text-lg text-amber-500 outline-none" /></label>
+        <label className="rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-[9px] font-black uppercase text-slate-500">{L('Scenario IV', 'IV сценария')}<NumberInput value={iv} decimals={2} min={0} onValueChange={setIv} className="mt-1 w-full bg-transparent font-mono text-lg text-amber-500 outline-none" /></label>
+        <label className="rounded-xl border border-slate-800 bg-slate-900/50 p-3 text-[9px] font-black uppercase text-slate-500">{L('Days passed', 'Прошло дней')}<NumberInput integer min={0} value={daysPassed} onValueChange={setDaysPassed} className="mt-1 w-full bg-transparent font-mono text-lg text-amber-500 outline-none" /></label>
         <MetricCard label="P&L" value={snapshot.pnl.toFixed(0)} tone={snapshot.pnl >= 0 ? 'green' : 'red'} />
         <MetricCard label="Delta" value={snapshot.delta.toFixed(2)} tone="blue" />
         <MetricCard label="Theta" value={snapshot.theta.toFixed(2)} tone={snapshot.theta >= 0 ? 'green' : 'red'} />
@@ -60,5 +61,5 @@ const ScenarioExplorer: React.FC = () => {
   );
 };
 
-const Empty = () => <div className="rounded-2xl border border-dashed border-slate-800 p-16 text-center text-xs font-black uppercase tracking-widest text-slate-600">No saved legs for this symbol. Add contracts in Option Board.</div>;
+const Empty = () => <div className="rounded-2xl border border-dashed border-slate-800 p-16 text-center text-xs font-black uppercase tracking-widest text-slate-600">{L('No saved legs for this symbol. Add contracts in Option Board.', 'Для этого тикера нет сохранённых ног. Добавьте контракты на доске опционов.')}</div>;
 export default ScenarioExplorer;

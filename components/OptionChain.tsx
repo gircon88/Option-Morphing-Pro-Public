@@ -4,6 +4,7 @@ import { RefreshCcw, Search, Clock, Activity, ChevronDown, ChevronRight } from '
 import { daysToExpiration, expirationKind, parseBoardExpiration } from '../domain/expirationKinds';
 import NumberInput from './NumberInput';
 import { MENU_PANEL, MENU_TITLE, menuItem } from './ui/menu';
+import { L } from '../i18n';
 
 interface OptionChainProps {
   /** Current market price used to centre the strike window and mark ATM, or
@@ -62,7 +63,7 @@ const shortSource = (source: string) => source.split(' · ')[0];
 /** Hover hint on a Bid / Ask cell: what a click adds to the strategy. */
 const legTitle = (verb: 'Sell' | 'Buy', kind: 'Call' | 'Put', strike: number, price: number | undefined, field: 'bid' | 'ask') => {
   const strikeText = strike % 1 === 0 ? String(strike) : strike.toFixed(1);
-  if (!price) return `${verb} ${kind} ${strikeText} — no ${field}`;
+  if (!price) return L(`${verb} ${kind} ${strikeText} — no ${field}`, `${verb === 'Sell' ? 'Продать' : 'Купить'} ${kind} ${strikeText} — нет ${field}`);
   return `${verb.toUpperCase()} ${kind} ${strikeText} @ ${price.toFixed(2)} (${field})`;
 };
 
@@ -121,7 +122,7 @@ const StrikeRow: React.FC<StrikeRowProps> = ({ strike, call, put, spot, expirati
         >
           {call?.bid ? call.bid.toFixed(2) : '—'}
         </button>
-        {chainIsCurrent && call?.bid ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-rose-500">sell</span> : null}
+        {chainIsCurrent && call?.bid ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-rose-500">{L('sell', 'продать')}</span> : null}
       </td>
       <td className={`relative px-1 py-0.5 text-right group/cell ${callBg}`}>
         <button
@@ -132,7 +133,7 @@ const StrikeRow: React.FC<StrikeRowProps> = ({ strike, call, put, spot, expirati
         >
           {call?.ask ? call.ask.toFixed(2) : '—'}
         </button>
-        {chainIsCurrent && call?.ask ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-emerald-500">buy</span> : null}
+        {chainIsCurrent && call?.ask ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-emerald-500">{L('buy', 'купить')}</span> : null}
       </td>
       <td className={`px-1 py-0.5 text-center font-black text-[12px] font-mono border-x border-slate-800/60 ${isATM ? 'text-amber-500 bg-amber-500/10' : 'text-slate-300 bg-slate-900/80'}`}>
         {strike % 1 === 0 ? strike : strike.toFixed(1)}
@@ -146,7 +147,7 @@ const StrikeRow: React.FC<StrikeRowProps> = ({ strike, call, put, spot, expirati
         >
           {put?.bid ? put.bid.toFixed(2) : '—'}
         </button>
-        {chainIsCurrent && put?.bid ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-rose-500">sell</span> : null}
+        {chainIsCurrent && put?.bid ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-rose-500">{L('sell', 'продать')}</span> : null}
       </td>
       <td className={`relative px-1 py-0.5 text-right group/cell ${putBg}`}>
         <button
@@ -157,7 +158,7 @@ const StrikeRow: React.FC<StrikeRowProps> = ({ strike, call, put, spot, expirati
         >
           {put?.ask ? put.ask.toFixed(2) : '—'}
         </button>
-        {chainIsCurrent && put?.ask ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-emerald-500">buy</span> : null}
+        {chainIsCurrent && put?.ask ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-emerald-500">{L('buy', 'купить')}</span> : null}
       </td>
       <td className={`px-1 py-0.5 text-center text-[12px] text-slate-500 font-mono ${putBg}`}>
         {put?.iv ? put.iv.toFixed(1) : '-'}
@@ -264,7 +265,7 @@ const OptionChain: React.FC<OptionChainProps> = ({
       <div className="bg-slate-800/60 px-3 py-1.5 border-b border-slate-800 space-y-3 shrink-0 z-20">
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2 relative">
-             <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Option Board</span>
+             <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">{L('Option Board', 'Доска опционов')}</span>
 
              {/* Strikes per group: applies to every expiration group */}
              <div className="relative">
@@ -272,7 +273,7 @@ const OptionChain: React.FC<OptionChainProps> = ({
                     onClick={() => setShowSettings(!showSettings)}
                     className="flex items-center gap-1.5 px-2 py-0.5 bg-slate-950 border border-slate-700 rounded text-[9px] font-bold text-slate-300 hover:border-amber-500 transition-colors"
                 >
-                    {visibleStrikes === -1 ? 'ALL STRIKES' : `${visibleStrikes} STRIKES`}
+                    {visibleStrikes === -1 ? L('ALL STRIKES', 'ВСЕ СТРАЙКИ') : L(`${visibleStrikes} STRIKES`, `${visibleStrikes} СТРАЙК.`)}
                     <ChevronDown className={`w-2 h-2 opacity-50 transition-transform ${showSettings ? 'rotate-180' : ''}`} />
                 </button>
 
@@ -280,7 +281,7 @@ const OptionChain: React.FC<OptionChainProps> = ({
                     <>
                     <div className="fixed inset-0 z-30" onClick={() => setShowSettings(false)} />
                     <div className={`${MENU_PANEL} absolute top-full left-0 mt-1 w-36 z-40`}>
-                        <div className={MENU_TITLE}>Strikes per group</div>
+                        <div className={MENU_TITLE}>{L('Strikes per group', 'Страйков в группе')}</div>
 
                         {[12, 24, 48].map(num => (
                             <button
@@ -288,7 +289,7 @@ const OptionChain: React.FC<OptionChainProps> = ({
                                 onClick={() => { setVisibleStrikes(num); setShowSettings(false); }}
                                 className={menuItem(visibleStrikes === num, 'sm')}
                             >
-                                {num} Strikes
+                                {num} {L('Strikes', 'страйков')}
                             </button>
                         ))}
 
@@ -296,11 +297,11 @@ const OptionChain: React.FC<OptionChainProps> = ({
                             onClick={() => { setVisibleStrikes(-1); setShowSettings(false); }}
                             className={menuItem(visibleStrikes === -1, 'sm')}
                         >
-                            All Strikes
+                            {L('All Strikes', 'Все страйки')}
                         </button>
 
                         <div className="mt-1 border-t border-slate-800 px-2 pb-1 pt-2" onClick={(e) => e.stopPropagation()}>
-                            <div className={`${MENU_TITLE} px-0 pt-0`}>Manual Qty</div>
+                            <div className={`${MENU_TITLE} px-0 pt-0`}>{L('Manual Qty', 'Своё число')}</div>
                             <NumberInput
                                 integer
                                 min={1}
@@ -335,9 +336,9 @@ const OptionChain: React.FC<OptionChainProps> = ({
             {spot === null && (
               <span
                 className="text-[8px] font-black uppercase tracking-widest text-amber-500/80"
-                title="No current price for this symbol yet: ATM is not marked and nothing here is priced off a previous price. Press Refresh."
+                title={L('No current price for this symbol yet: ATM is not marked and nothing here is priced off a previous price. Press Refresh.', 'Для этого тикера ещё нет текущей цены: ATM не отмечен, и ничего не оценивается по прежней цене. Нажмите обновление.')}
               >
-                No data
+                {L('No data', 'Нет данных')}
               </span>
             )}
           </div>
@@ -349,7 +350,7 @@ const OptionChain: React.FC<OptionChainProps> = ({
         {availableExpirations.length === 0 && !isLoading ? (
             <div className="flex flex-col items-center justify-center h-full p-8 text-center text-slate-600 opacity-40">
                 <Search className="w-12 h-12 mb-3" />
-                <p className="text-[10px] font-black uppercase tracking-[0.2em]">Enter Ticker to Initialize Data Stream</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em]">{L('Enter Ticker to Initialize Data Stream', 'Введите тикер, чтобы загрузить данные')}</p>
             </div>
         ) : (
           <table className="w-full text-[12px] border-collapse table-fixed">
@@ -363,7 +364,7 @@ const OptionChain: React.FC<OptionChainProps> = ({
                 <th className="px-1 py-0.5 text-center w-8">IV</th>
                 <th className="px-2 py-0.5 text-right">Bid</th>
                 <th className="px-2 py-0.5 text-right">Ask</th>
-                <th className="px-2 py-0.5 text-center w-14 bg-slate-950/50 border-x border-slate-800/50">Strike</th>
+                <th className="px-2 py-0.5 text-center w-14 bg-slate-950/50 border-x border-slate-800/50">{L('Strike', 'Страйк')}</th>
                 <th className="px-2 py-0.5 text-right">Bid</th>
                 <th className="px-2 py-0.5 text-right">Ask</th>
                 <th className="px-1 py-0.5 text-center w-8">IV</th>
@@ -394,16 +395,16 @@ const OptionChain: React.FC<OptionChainProps> = ({
                           <span className="inline-block w-[74px] text-amber-500">{exp}</span>
                           <span className="inline-block w-[44px] text-slate-400 font-mono">{dte !== null ? `(${dte})` : ''}</span>
                           <span className="inline-block w-[30px] text-slate-500 font-mono">100</span>
-                          {kind && <span className={kind === 'Weeklys' ? 'text-amber-500/90' : kind === 'Quarterlys' ? 'text-amber-400' : 'text-slate-300'}>({kind})</span>}
+                          {kind && <span className={kind === 'Weeklys' ? 'text-amber-500/90' : kind === 'Quarterlys' ? 'text-amber-400' : 'text-slate-300'}>({kind === 'Weeklys' ? L('Weeklys', 'недельные') : kind === 'Quarterlys' ? L('Quarterlys', 'квартальные') : kind === 'Monthly' ? L('Monthly', 'месячные') : kind})</span>}
                         </div>
                         {open && groupControls && (
                           <div className="flex items-center gap-2 text-[8px] font-black uppercase tracking-wider text-slate-500">
                             {!isSelected && keptBoard && (
-                              <span title={controlled ? `${keptBoard.chain.source} · loaded ${keptAt}` : 'Prices from the last load of this group. Click ↻ to load it and trade from it.'}>
-                                {controlled ? keptAt : `view only · ${keptAt}`}
+                              <span title={controlled ? L(`${keptBoard.chain.source} · loaded ${keptAt}`, `${keptBoard.chain.source} · загружено ${keptAt}`) : L('Prices from the last load of this group. Click ↻ to load it and trade from it.', 'Цены последней загрузки группы. Нажмите ↻, чтобы загрузить её и торговать с неё.')}>
+                                {controlled ? keptAt : L(`view only · ${keptAt}`, `только просмотр · ${keptAt}`)}
                               </span>
                             )}
-                            {isSelected && isLoading && <span className="text-amber-500">loading…</span>}
+                            {isSelected && isLoading && <span className="text-amber-500">{L('loading…', 'загрузка…')}</span>}
                             {/* Reload. The selected group's button fires a fresh pick for the
                                 expiration already selected — a forced reload is a transition
                                 like any other pick. Another open group reloads its own board. */}
@@ -411,7 +412,7 @@ const OptionChain: React.FC<OptionChainProps> = ({
                               <button
                                 onClick={(event) => { event.stopPropagation(); onExpirationChange(exp); }}
                                 className="rounded p-0.5 text-slate-500 hover:bg-slate-700 hover:text-amber-500"
-                                title={isSelected ? 'Reload this expiration' : 'Load this expiration and trade from it'}
+                                title={isSelected ? L('Reload this expiration', 'Перезагрузить экспирацию') : L('Load this expiration and trade from it', 'Загрузить экспирацию и торговать с неё')}
                               >
                                 <RefreshCcw className={`h-3 w-3 ${isSelected && isLoading ? 'animate-spin' : ''}`} />
                               </button>
@@ -419,7 +420,7 @@ const OptionChain: React.FC<OptionChainProps> = ({
                               <button
                                 onClick={(event) => { event.stopPropagation(); onReloadGroup?.(exp); }}
                                 className="rounded p-0.5 text-slate-500 hover:bg-slate-700 hover:text-amber-500"
-                                title="Reload this expiration"
+                                title={L('Reload this expiration', 'Перезагрузить экспирацию')}
                               >
                                 <RefreshCcw className="h-3 w-3" />
                               </button>
@@ -434,16 +435,16 @@ const OptionChain: React.FC<OptionChainProps> = ({
                       <td
                         colSpan={7}
                         className="px-2 py-1 text-center text-[9px] font-black uppercase tracking-widest text-amber-500/90"
-                        title="This board belongs to a different ticker, source or expiration than the one now selected — press Refresh."
+                        title={L('This board belongs to a different ticker, source or expiration than the one now selected — press Refresh.', 'Эта доска относится к другому тикеру, источнику или экспирации — нажмите обновление.')}
                       >
-                        Board is for another selection · press Refresh
+                        {L('Board is for another selection · press Refresh', 'Доска от другого выбора · нажмите обновление')}
                       </td>
                     </tr>
                   )}
                   {open && !board && (
                     <tr>
                       <td colSpan={7} className="px-2 py-1.5 text-center text-[9px] font-black uppercase tracking-widest text-slate-600">
-                        {(isSelected && isLoading) || (controlled && !isSelected) ? 'Syncing contract chain…' : 'Not loaded'}
+                        {(isSelected && isLoading) || (controlled && !isSelected) ? L('Syncing contract chain…', 'Загрузка цепочки…') : L('Not loaded', 'Не загружено')}
                       </td>
                     </tr>
                   )}
@@ -469,9 +470,9 @@ const OptionChain: React.FC<OptionChainProps> = ({
       <div className="bg-slate-900 px-2 py-1.5 border-t border-slate-800 flex justify-between items-center gap-3 text-[8px] font-black text-slate-500 uppercase tracking-wider whitespace-nowrap shrink-0">
           <div className="flex gap-3">
               <span className="flex items-center gap-1"><Clock className="w-2.5 h-2.5" /> DTE: {selectedDte}</span>
-              <span className="flex items-center gap-1"><Activity className="w-2.5 h-2.5" /> IV Index: {iv.toFixed(1)}%</span>
+              <span className="flex items-center gap-1"><Activity className="w-2.5 h-2.5" /> {L('IV Index', 'Индекс IV')}: {iv.toFixed(1)}%</span>
           </div>
-          <span className="text-amber-600/60">Delayed: 15min</span>
+          <span className="text-amber-600/60">{L('Delayed: 15min', 'Задержка: 15 мин')}</span>
       </div>
     </div>
   );
