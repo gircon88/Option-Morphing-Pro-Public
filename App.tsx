@@ -3,7 +3,7 @@ import {
   Plus, Trash2, Search, Zap, Lock, Unlock, Settings, ChevronDown, ChevronUp, History, TrendingUp,
   Clock, Activity, Wifi, WifiOff, RefreshCw, BarChart3, Timer, AlertCircle, Maximize2,
   Minimize2, ExternalLink, Power, ShieldCheck, Terminal, Bug, Briefcase, Layers, X, Loader2,
-  ChevronLeft, ChevronRight, AreaChart as AreaChartIcon, Type, MinusCircle, PlusCircle, Save, Download, Upload, BookOpen, BookMarked
+  ChevronLeft, ChevronRight, AreaChart as AreaChartIcon, Type, MinusCircle, PlusCircle, Save, Download, Upload, BookOpen, BookMarked, Copy
 } from 'lucide-react';
 import { OptionType, OptionLeg, MarketData, MarketQuote, AnalysisPoint, Greeks, PricingModel, DataSource, OptionChainData, IBKRPosition, IBKRCredentials, ChartCurve } from './types';
 import { calculateOption, optionGreeks, optionPrice, type GreekRequest } from './services/pricingModels';
@@ -1430,6 +1430,39 @@ const AppContent: React.FC = () => {
     setJournalFlash(L(`${recorded.map(id => `P${id}`).join(', ')} recorded in Journal`, `${recorded.map(id => `P${id}`).join(', ')} записан(ы) в журнал`));
     window.setTimeout(() => setJournalFlash(null), 2500);
   };
+  /** The first portfolio with no legs: where a copy goes. */
+  const freePortfolio = PORTFOLIO_IDS.find(id => !legs.some(l => portfolioOf(l) === id)) ?? null;
+  /**
+   * Duplicates a portfolio into the first free one: the same legs (entry prices,
+   * locks, on/off) and the same header settings — days, IV, prob range, curves,
+   * model and expiration.
+   */
+  const duplicatePortfolio = (source: PortfolioId) => {
+    const target = freePortfolio;
+    if (target === null) return;
+    const settings = { ...settingsFor(source) };
+    const copies = legs
+      .filter(l => portfolioOf(l) === source)
+      .map(l => ({ ...l, id: Math.random().toString(36).substr(2, 9), portfolio: target }));
+    if (!copies.length) return;
+    setLegs(prev => [...prev, ...copies]);
+    if (target === activePf) {
+      // The active portfolio's settings live in the header itself.
+      setScenarioIV(settings.iv);
+      setProbRange(settings.probRange);
+      setChartCurves(settings.curves);
+      setPricingModel(settings.model);
+      setAnalysisExp(settings.exp);
+      setScenarioDTE(Math.max(0, baseDTE - settings.daysPassed));
+    } else {
+      setPfSettings(prev => ({ ...prev, [target]: settings }));
+    }
+    setJournalFlash(L(`P${source} copied to P${target}`, `P${source} скопирован в P${target}`));
+    window.setTimeout(() => setJournalFlash(null), 2500);
+  };
+  const copyTitle = (source: PortfolioId) => freePortfolio === null
+    ? L('All four portfolios are in use — free one to copy into', 'Заняты все четыре портфеля — освободите один, чтобы скопировать')
+    : L(`Copy portfolio ${source} to portfolio ${freePortfolio} with all its settings`, `Скопировать портфель ${source} в портфель ${freePortfolio} со всеми настройками`);
   const toggleGroup = (id: PortfolioId) => {
     const on = !legs.filter(l => portfolioOf(l) === id).every(l => l.isActive);
     setLegs(prev => prev.map(l => (portfolioOf(l) === id ? { ...l, isActive: on } : l)));
@@ -2280,7 +2313,7 @@ const AppContent: React.FC = () => {
                                 {legs.length > 0 && (
                                     <tr className="bg-slate-900 border-b border-slate-800 font-bold text-slate-300 [&>td]:whitespace-nowrap">
                                         <td className="px-2 py-1 text-center align-middle text-amber-500"><Activity className="w-3.5 h-3.5 block mx-auto" /></td>
-                                        <td colSpan={7} className="px-2 py-1 uppercase tracking-wider text-[11px] font-black">{L('TOTAL', 'ИТОГО')} {market.symbol} {groupedTable ? L('ALL PORTFOLIOS', 'ВСЕ ПОРТФЕЛИ') : L('PORTFOLIO', 'ПОРТФЕЛЬ')}</td>
+                                        <td colSpan={7} className="px-2 py-1 uppercase tracking-wider text-[11px] font-black">{L('TOTAL', 'ИТОГО')} {market.symbol} {groupedTable ? L('ALL PORTFOLIOS', 'ВСЕ ПОРТФЕЛИ') : L('PORTFOLIO', 'ПОРТФЕЛЬ')}{!groupedTable && legGroups[0] && <button onClick={() => duplicatePortfolio(legGroups[0].id)} disabled={freePortfolio === null} title={copyTitle(legGroups[0].id)} className="ml-2 align-middle text-slate-500 hover:text-amber-500 disabled:opacity-30"><Copy className="inline h-3.5 w-3.5" /></button>}</td>
                                         <td className="px-2 py-1 text-right text-amber-600 font-mono tabular-nums" title={portfolioTotals.risk ? undefined : L('No current price: theoretical value is not available', 'Нет текущей цены: теоретическая стоимость недоступна')}>{portfolioTotals.risk ? formatNumber(portfolioTotals.risk.tUnitTheo, 2) : '—'}</td>
                                         <td className="px-2 py-1 text-right text-slate-200 font-mono tabular-nums">{formatNumber(portfolioTotals.tUnitPrice, 2)}</td>
                                         <td className="px-2 py-1"></td>
@@ -2305,6 +2338,7 @@ const AppContent: React.FC = () => {
                                             <td colSpan={7} className="px-2 py-1 font-sans uppercase tracking-wider text-[11px] font-black" style={{ color }}>
                                                 {L('Portfolio', 'Портфель')} {group.id} <span className="text-slate-500 normal-case font-bold">· {group.legs.length} {L(group.legs.length === 1 ? 'leg' : 'legs', group.legs.length === 1 ? 'нога' : group.legs.length < 5 ? 'ноги' : 'ног')}</span>
                                                 <button onClick={() => recordToJournal([group.id])} title={L(`Record portfolio ${group.id} in the Journal as an open trade`, `Записать портфель ${group.id} в журнал как открытую сделку`)} className="ml-2 align-middle text-slate-500 hover:text-amber-500"><BookMarked className="inline h-3.5 w-3.5" /></button>
+                                                <button onClick={() => duplicatePortfolio(group.id)} disabled={freePortfolio === null} title={copyTitle(group.id)} className="ml-1.5 align-middle text-slate-500 hover:text-amber-500 disabled:opacity-30 disabled:hover:text-slate-500"><Copy className="inline h-3.5 w-3.5" /></button>
                                             </td>
                                             <td className="px-2 py-1 text-right text-amber-600 font-mono tabular-nums" title={group.totals.risk ? undefined : L('No current price: theoretical value is not available', 'Нет текущей цены: теоретическая стоимость недоступна')}>{group.totals.risk ? formatNumber(group.totals.risk.tUnitTheo, 2) : '—'}</td>
                                         <td className="px-2 py-1 text-right text-slate-200 font-mono tabular-nums">{formatNumber(group.totals.tUnitPrice, 2)}</td>
