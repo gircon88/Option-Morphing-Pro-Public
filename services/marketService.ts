@@ -2,6 +2,7 @@
 import { RealOptionContract, OptionChainData, MarketDataProvider, MarketQuote } from '../types';
 import { parseCboeTimestamp } from '../domain/marketTime';
 import { recordIv } from './ivHistory';
+import { cboeIvPercent, newYorkDate, occRootOf, standardRoot, standardSeries } from '../domain/occRoots';
 
 interface CboeOption {
   option: string;
@@ -90,7 +91,8 @@ class PublicMarketProvider implements MarketDataProvider {
     }
     const indices = ['SPX', 'NDX', 'RUT', 'VIX', 'DJI'];
     const pathSymbol = indices.includes(upSymbol) ? `_${upSymbol}` : upSymbol;
-    const url = `https://cdn.cboe.com/api/global/delayed_quotes/options/${pathSymbol}.json`;
+    // cdn.cboe.com now redirects here; asking the new host directly saves the hop.
+    const url = `https://cdn-api.cboe.com/api/global/delayed_quotes/options/${pathSymbol}.json`;
     
     const data = await fetchViaProxy(url);
     if (data?.data?.options) {
@@ -152,11 +154,20 @@ class PublicMarketProvider implements MarketDataProvider {
     if (cboe?.data?.options) {
         // Robust extraction: Parse OCC symbol instead of relying on 'expiration' field
         const timestampSet = new Set<number>();
+        // An expiration is listed only if it has a standard series: a date that only
+        // an adjusted series (B1SLA next to TSLA) trades is not this ticker's board.
+        const rootsByDate = new Map<number, string[]>();
+        // The file still carries yesterday's expiration (zero quotes, junk IV) until CBOE drops it.
+        const today = newYorkDate();
+        cboe.data.options.forEach(o => {
+            const parsed = parseOCC(o.option);
+            if (parsed) rootsByDate.set(parsed.timestamp, [...(rootsByDate.get(parsed.timestamp) ?? []), occRootOf(o.option)]);
+        });
         
         cboe.data.options.forEach(o => {
             const parsed = parseOCC(o.option);
             if (parsed) {
-                timestampSet.add(parsed.timestamp);
+                if (parsed.isoDate >= today && standardRoot(rootsByDate.get(parsed.timestamp) ?? [], upSymbol) !== null) timestampSet.add(parsed.timestamp);
             } else if (o.expiration) {
                 // Fallback to explicit field if present
                 const d = new Date(o.expiration);
@@ -204,7 +215,7 @@ class PublicMarketProvider implements MarketDataProvider {
         const targetDateStr = targetDateObj.toISOString().split('T')[0]; // YYYY-MM-DD
 
         // Filter by parsing the OCC Symbol, not just relying on the JSON structure
-        const filtered = cboe.data.options.filter(o => {
+        const sameDate = cboe.data.options.filter(o => {
             const parsed = parseOCC(o.option);
             if (parsed) {
                 return parsed.isoDate === targetDateStr;
@@ -212,6 +223,9 @@ class PublicMarketProvider implements MarketDataProvider {
             // Fallback
             return o.expiration === targetDateStr;
         });
+        // One series per board: the standard one, without adjusted or second roots
+        // that would put two contracts on one strike.
+        const filtered = standardSeries(sameDate, upSymbol);
 
         if (filtered.length > 0) {
             const mapper = (o: CboeOption): RealOptionContract => {
@@ -226,8 +240,8 @@ class PublicMarketProvider implements MarketDataProvider {
                     ask: o.ask || 0,
                     last: o.last_trade_price || 0,
                     vol: o.volume || 0,
-                    // Fix: Ensure IV is percentage (0.26 -> 26.0)
-                    iv: (o.iv < 1 ? o.iv * 100 : o.iv) || 0,
+                    // CBOE quotes IV as a fraction: 0.48 is 48 %, 1.25 is 125 %.
+                    iv: cboeIvPercent(o.iv),
                     openInterest: o.open_interest || 0,
                     inTheMoney: side === 'C' ? (spot ? spot > strike : false) : (spot ? spot < strike : false),
                     occRoot: parsed && o.option.length > 15 ? o.option.slice(0, o.option.length - 15).trim() : undefined

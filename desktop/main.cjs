@@ -91,7 +91,7 @@ async function getYahooSession(force = false) {
 }
 
 async function fetchMarketData(target) {
-  const isCboe = target.hostname === 'cdn.cboe.com';
+  const isCboe = target.hostname === 'cdn.cboe.com' || target.hostname === 'cdn-api.cboe.com';
   const isYahoo = target.hostname.endsWith('finance.yahoo.com');
   const request = async session => {
     const url = new URL(target.href);
@@ -119,7 +119,7 @@ async function fetchMarketData(target) {
 async function startLocalServer() {
   const web = express();
   const cache = new Map();
-  const allowedHosts = new Set(['cdn.cboe.com', 'query1.finance.yahoo.com', 'query2.finance.yahoo.com']);
+  const allowedHosts = new Set(['cdn.cboe.com', 'cdn-api.cboe.com', 'query1.finance.yahoo.com', 'query2.finance.yahoo.com']);
 
   web.disable('x-powered-by');
   web.use(express.json({ limit: '1mb' }));
