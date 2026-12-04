@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
-const CURRENT_SCHEMA = 3;
+const CURRENT_SCHEMA = 4;
 
 const DEFAULTS = Object.freeze({
   schemaVersion: CURRENT_SCHEMA,
@@ -53,6 +53,9 @@ class SettingsStore {
     const merged = merge(DEFAULTS, stored);
     const legacy = LEGACY_KEYS.some(key => key in merged);
     for (const key of LEGACY_KEYS) delete merged[key];
+    // Schema 4 enlarged the main window: a size saved before it is dropped once,
+    // so the new first-start size applies; later sizes are remembered as before.
+    if ((Number(stored.schemaVersion) || 0) < 4 && merged.windows) delete merged.windows.main;
     if (merged.schemaVersion !== CURRENT_SCHEMA || legacy) {
       merged.schemaVersion = CURRENT_SCHEMA;
       this.write(merged);

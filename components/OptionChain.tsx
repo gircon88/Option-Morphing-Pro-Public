@@ -63,7 +63,7 @@ const shortSource = (source: string) => source.split(' · ')[0];
 /** Hover hint on a Bid / Ask cell: what a click adds to the strategy. */
 const legTitle = (verb: 'Sell' | 'Buy', kind: 'Call' | 'Put', strike: number, price: number | undefined, field: 'bid' | 'ask') => {
   const strikeText = strike % 1 === 0 ? String(strike) : strike.toFixed(1);
-  if (!price) return L(`${verb} ${kind} ${strikeText} — no ${field}`, `${verb === 'Sell' ? 'Продать' : 'Купить'} ${kind} ${strikeText} — нет ${field}`);
+  if (!price) return L(`${verb} ${kind} ${strikeText} — no ${field}`, `${verb} ${kind} ${strikeText} — нет ${field}`);
   return `${verb.toUpperCase()} ${kind} ${strikeText} @ ${price.toFixed(2)} (${field})`;
 };
 
@@ -118,22 +118,22 @@ const StrikeRow: React.FC<StrikeRowProps> = ({ strike, call, put, spot, expirati
           onClick={() => call && onAddLeg(OptionType.CALL, strike, 'SELL', expiration, call.bid)}
           disabled={!call || !chainIsCurrent}
           aria-label={legTitle('Sell', 'Call', strike, call?.bid, 'bid')}
-          className={`w-full text-right font-mono text-[12px] hover:text-rose-400 disabled:cursor-default ${call?.bid ? 'text-slate-200 font-bold' : 'text-slate-700'}`}
+          className={`w-full text-right font-mono text-[12px] hover:text-rose-400 disabled:cursor-default ${call?.bid ? 'text-slate-400' : 'text-slate-700'}`}
         >
           {call?.bid ? call.bid.toFixed(2) : '—'}
         </button>
-        {chainIsCurrent && call?.bid ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-rose-500">{L('sell', 'продать')}</span> : null}
+        {chainIsCurrent && call?.bid ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-rose-500">sell</span> : null}
       </td>
       <td className={`relative px-1 py-0.5 text-right group/cell ${callBg}`}>
         <button
           onClick={() => call && onAddLeg(OptionType.CALL, strike, 'BUY', expiration, call.ask)}
           disabled={!call || !chainIsCurrent}
           aria-label={legTitle('Buy', 'Call', strike, call?.ask, 'ask')}
-          className={`w-full text-right font-mono text-[12px] hover:text-emerald-400 disabled:cursor-default ${call?.ask ? 'text-slate-200 font-bold' : 'text-slate-700'}`}
+          className={`w-full text-right font-mono text-[12px] hover:text-emerald-400 disabled:cursor-default ${call?.ask ? 'text-slate-400' : 'text-slate-700'}`}
         >
           {call?.ask ? call.ask.toFixed(2) : '—'}
         </button>
-        {chainIsCurrent && call?.ask ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-emerald-500">{L('buy', 'купить')}</span> : null}
+        {chainIsCurrent && call?.ask ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-emerald-500">buy</span> : null}
       </td>
       <td className={`px-1 py-0.5 text-center font-black text-[12px] font-mono border-x border-slate-800/60 ${isATM ? 'text-amber-500 bg-amber-500/10' : 'text-slate-300 bg-slate-900/80'}`}>
         {strike % 1 === 0 ? strike : strike.toFixed(1)}
@@ -143,22 +143,22 @@ const StrikeRow: React.FC<StrikeRowProps> = ({ strike, call, put, spot, expirati
           onClick={() => put && onAddLeg(OptionType.PUT, strike, 'SELL', expiration, put.bid)}
           disabled={!put || !chainIsCurrent}
           aria-label={legTitle('Sell', 'Put', strike, put?.bid, 'bid')}
-          className={`w-full text-right font-mono text-[12px] hover:text-rose-400 disabled:cursor-default ${put?.bid ? 'text-slate-200 font-bold' : 'text-slate-700'}`}
+          className={`w-full text-right font-mono text-[12px] hover:text-rose-400 disabled:cursor-default ${put?.bid ? 'text-slate-400' : 'text-slate-700'}`}
         >
           {put?.bid ? put.bid.toFixed(2) : '—'}
         </button>
-        {chainIsCurrent && put?.bid ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-rose-500">{L('sell', 'продать')}</span> : null}
+        {chainIsCurrent && put?.bid ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-rose-500">sell</span> : null}
       </td>
       <td className={`relative px-1 py-0.5 text-right group/cell ${putBg}`}>
         <button
           onClick={() => put && onAddLeg(OptionType.PUT, strike, 'BUY', expiration, put.ask)}
           disabled={!put || !chainIsCurrent}
           aria-label={legTitle('Buy', 'Put', strike, put?.ask, 'ask')}
-          className={`w-full text-right font-mono text-[12px] hover:text-emerald-400 disabled:cursor-default ${put?.ask ? 'text-slate-200 font-bold' : 'text-slate-700'}`}
+          className={`w-full text-right font-mono text-[12px] hover:text-emerald-400 disabled:cursor-default ${put?.ask ? 'text-slate-400' : 'text-slate-700'}`}
         >
           {put?.ask ? put.ask.toFixed(2) : '—'}
         </button>
-        {chainIsCurrent && put?.ask ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-emerald-500">{L('buy', 'купить')}</span> : null}
+        {chainIsCurrent && put?.ask ? <span className="pointer-events-none absolute bottom-full right-1 z-30 hidden group-hover/cell:block rounded bg-slate-950 px-1.5 py-0.5 text-[9px] font-black lowercase leading-none shadow-lg text-emerald-500">buy</span> : null}
       </td>
       <td className={`px-1 py-0.5 text-center text-[12px] text-slate-500 font-mono ${putBg}`}>
         {put?.iv ? put.iv.toFixed(1) : '-'}

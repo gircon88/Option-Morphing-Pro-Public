@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, shell } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, Menu, screen, shell } = require('electron');
 const express = require('express');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -220,6 +220,15 @@ function saveWindowBounds(key, win) {
   settingsStore.update({ windows: { [key]: win.getBounds() } });
 }
 
+/**
+ * First-start size of the main window: about a third larger than the old 1500×980,
+ * but never larger than the screen's work area (then it simply fills it).
+ */
+function mainWindowSize() {
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  return { width: Math.min(2000, area.width), height: Math.min(1320, area.height) };
+}
+
 function createWindow(key = 'main', params = {}) {
   if (key !== 'main' && !TOOL_WINDOWS[key]) throw new Error(`Unknown window: ${key}`);
   const existing = windows.get(key);
@@ -228,7 +237,7 @@ function createWindow(key = 'main', params = {}) {
     return existing;
   }
   const { hidden: _menuHidden, ...definition } = key === 'main'
-    ? { title: 'Option Morphing Pro', width: 1500, height: 980 }
+    ? { title: 'Option Morphing Pro', ...mainWindowSize() }
     : TOOL_WINDOWS[key];
   const saved = settingsStore.get().windows[key] || {};
   const win = new BrowserWindow({

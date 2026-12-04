@@ -97,7 +97,7 @@ describe('prompt text', () => {
     expect(text).toContain('задержка до ~15 минут');
     expect(text).toContain('## Портфель P1');
     expect(text).toContain('## Портфель P3');
-    expect(text).toContain('| Продажа | 1 | CALL | 520.00 | 18 DEC 26 |');
+    expect(text).toContain('| Sell | 1 | CALL | 520.00 | 18 DEC 26 |');
     expect(text).toContain('−$700 (дебет)');
     expect(text).toContain('+$400 (кредит)');
     expect(text).toContain('HV20 / HV60 (историческая волатильность): 16.0% / 18.0%');

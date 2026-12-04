@@ -142,7 +142,7 @@ const CalendarVolatility: React.FC = () => {
             <div className="flex flex-col gap-2">
               {pairs.map(p => (
                 <div key={`${p.near}-${p.far}`} className="rounded-lg border border-slate-800 bg-slate-950/60 p-2 text-[10px]">
-                  <div className="flex justify-between font-black"><span className="text-slate-200">{L('Sell', 'Продать')} {p.near} · {L('Buy', 'Купить')} {p.far}</span><span className={p.diff > 0 ? 'text-emerald-400' : 'text-slate-500'}>{signed(p.diff, 1)} vol</span></div>
+                  <div className="flex justify-between font-black"><span className="text-slate-200">Sell {p.near} · Buy {p.far}</span><span className={p.diff > 0 ? 'text-emerald-400' : 'text-slate-500'}>{signed(p.diff, 1)} vol</span></div>
                   <div className="mt-0.5 text-slate-500">{L('near', 'ближняя')} {fmt(p.nearIv, 1)}% {L('vs far', 'против дальней')} {fmt(p.farIv, 1)}% — {p.diff > 1 ? L('front is rich: a long calendar collects the difference', 'ближняя дорогая: длинный календарь заберёт разницу') : p.diff > 0 ? L('small edge', 'небольшое преимущество') : L('front is cheaper: no calendar edge (consider a reverse calendar)', 'ближняя дешевле: преимущества у календаря нет (подумайте об обратном календаре)')}</div>
                 </div>
               ))}
