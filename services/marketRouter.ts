@@ -1,6 +1,7 @@
 import { MarketDataProvider, MarketQuote, OptionChainData, DataSource } from '../types';
 import { ibkr } from './ibkrService';
 import { publicProvider } from './marketService';
+import { L } from '../i18n';
 
 export class MarketRouter {
   private activeSource: DataSource = DataSource.MANUAL;
@@ -17,49 +18,45 @@ export class MarketRouter {
     return publicProvider;
   }
 
-  async getUnderlying(symbol: string): Promise<MarketQuote | null> {
-    const provider = this.getProvider();
-    try {
-      const result = await provider.getUnderlying(symbol);
-      // Fallback if IBKR returns null (e.g. search failed)
-      if (!result && provider.id === 'ibkr') {
-        console.warn("[MarketRouter] IBKR returned null, falling back to Public feed.");
-        return await publicProvider.getUnderlying(symbol);
-      }
-      return result;
-    } catch (e) {
-      // Fallback on exception
-      if (provider.id === 'ibkr') return await publicProvider.getUnderlying(symbol);
-      return null;
+  /**
+   * With IBKR chosen, every answer says where it really came from: IBKR's own,
+   * or the public feed's marked "CBOE instead of IBKR · IBKR: <why>".
+   */
+  private async route<T>(ask: (provider: MarketDataProvider) => Promise<T | null>, mark: (value: T, reason: string) => T): Promise<T | null> {
+    if (this.activeSource !== DataSource.IBKR) {
+      try { return await ask(publicProvider); } catch { return null; }
     }
+    let reason = L('session not connected', 'сессия не подключена');
+    if (ibkr.isConnected) {
+      try {
+        const result = await ask(ibkr);
+        if (result) return result;
+        reason = ibkr.lastError || L('no answer', 'нет ответа');
+      } catch (e: any) {
+        reason = e?.message || String(e);
+      }
+      console.warn(`[MarketRouter] IBKR: ${reason} — public feed instead`);
+    }
+    let result: T | null = null;
+    try { result = await ask(publicProvider); } catch { result = null; }
+    return result ? mark(result, reason) : null;
+  }
+
+  private static instead<T extends { source?: string }>(value: T, reason: string): T {
+    const [provider, ...rest] = String(value.source || '').split(' · ');
+    return { ...value, source: [`${provider} ${L('instead of IBKR', 'вместо IBKR')}`, `IBKR: ${reason}`, ...rest].join(' · ') };
+  }
+
+  async getUnderlying(symbol: string): Promise<MarketQuote | null> {
+    return this.route(p => p.getUnderlying(symbol), MarketRouter.instead);
   }
 
   async getExpirations(symbol: string): Promise<{ formatted: string[], timestamps: number[] } | null> {
-    const provider = this.getProvider();
-    try {
-      const result = await provider.getExpirations(symbol);
-      if (!result && provider.id === 'ibkr') {
-          return await publicProvider.getExpirations(symbol);
-      }
-      return result;
-    } catch (e) {
-      if (provider.id === 'ibkr') return await publicProvider.getExpirations(symbol);
-      return null;
-    }
+    return this.route(p => p.getExpirations(symbol), value => value);
   }
 
   async getOptionChain(symbol: string, expiration: string | number, spot?: number): Promise<OptionChainData | null> {
-    const provider = this.getProvider();
-    try {
-      const result = await provider.getOptionChain(symbol, expiration, spot);
-      if (!result && provider.id === 'ibkr') {
-          return await publicProvider.getOptionChain(symbol, expiration, spot);
-      }
-      return result;
-    } catch (e) {
-      if (provider.id === 'ibkr') return await publicProvider.getOptionChain(symbol, expiration, spot);
-      return null;
-    }
+    return this.route(p => p.getOptionChain(symbol, expiration, spot), MarketRouter.instead);
   }
 }
 

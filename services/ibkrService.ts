@@ -1,6 +1,7 @@
 import { IBKRPosition, OptionChainData, RealOptionContract, IBKRCredentials, MarketDataProvider, MarketQuote } from '../types';
+import { L } from '../i18n';
+import { newYorkDate } from '../domain/occRoots';
 
-const PROXY_BASE = '/v1/api';
 
 export interface IbkrGatewayCheck {
   folder: boolean;
@@ -14,46 +15,276 @@ export interface IbkrGatewayCheck {
   downloadUrl: string;
 }
 
+const PROXY_BASE = '/v1/api';
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const INDICES = new Set(['SPX', 'NDX', 'RUT', 'VIX', 'DJI', 'XSP', 'OEX']);
+/** The gateway allows 10 requests a second; one every 110 ms stays under it. */
+const PACE_MS = 110;
+/** Strikes around the spot loaded for a board (their contracts are looked up once per month). */
+const BOARD_STRIKES = 40;
+
+type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
+interface Reply { ok: boolean; status: number; data?: any; error?: string }
+interface Contract { conid: number; right: 'C' | 'P'; strike: number; maturity: string }
+
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+/** IBKR prices come as strings, sometimes marked: "C243.10" is the close, "H" a halted price. */
+export const ibkrNumber = (value: unknown): number => {
+  if (value === undefined || value === null) return NaN;
+  return parseFloat(String(value).replace(/^[A-Za-z]+/, '').replace(/,/g, '').replace('%', ''));
+};
+
+/** "DEC26" for an expiration day "20261218". */
+export const ibkrMonth = (yyyymmdd: string) => `${MONTHS[Number(yyyymmdd.slice(4, 6)) - 1]}${yyyymmdd.slice(2, 4)}`;
+
+/** "20261218" for a board's expiration: noon-UTC seconds or "18 DEC 26". */
+export const ibkrMaturity = (expiration: string | number): string => {
+  if (typeof expiration === 'number') {
+    const d = new Date(expiration * 1000);
+    return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
+  }
+  const [day, month, year] = expiration.trim().toUpperCase().split(/\s+/);
+  return `20${year}${String(MONTHS.indexOf(month) + 1).padStart(2, '0')}${day.padStart(2, '0')}`;
+};
+
+const formatExp = (yyyymmdd: string) => `${Number(yyyymmdd.slice(6, 8))} ${MONTHS[Number(yyyymmdd.slice(4, 6)) - 1]} ${yyyymmdd.slice(2, 4)}`;
+const noonUtc = (yyyymmdd: string) => Math.floor(Date.UTC(Number(yyyymmdd.slice(0, 4)), Number(yyyymmdd.slice(4, 6)) - 1, Number(yyyymmdd.slice(6, 8)), 12) / 1000);
+
+/** What field 6509 says about the data: real-time, delayed, frozen or not subscribed. */
+const availability = (code: unknown) => {
+  const c = String(code ?? '').charAt(0);
+  if (c === 'D' || c === 'Y') return L('delayed', 'задержка');
+  if (c === 'Z') return L('frozen', 'заморожены');
+  if (c === 'N') return L('not subscribed', 'нет подписки');
+  return '';
+};
+
+/**
+ * IBKR through the Client Portal Gateway, following IBKR's documented order:
+ * /iserver/accounts once, /iserver/secdef/search for the underlying (its option
+ * months), /secdef/strikes per month, /secdef/info per strike and right (all the
+ * month's maturities at once), then /iserver/marketdata/snapshot — whose first
+ * request for a contract only subscribes it and returns no prices.
+ */
 export class IBKRService implements MarketDataProvider {
   public id = 'ibkr';
   public name = 'Interactive Brokers';
   public isRealtime = true;
   public isConnected: boolean = false;
-  private currentConId: string = '';
+  /** Why the last request for data gave nothing; shown when the public feed stands in. */
+  public lastError = '';
 
-  private async fetch(endpoint: string, options: RequestInit = {}, retries = 1): Promise<any> {
-    const url = `${PROXY_BASE}${endpoint}`;
-    
-    if (process.env.NODE_ENV !== 'production') {
-        console.debug(`[IBKR-REQ] ${options.method || 'GET'} ${endpoint}`);
-    }
+  private accountsReady = false;
+  private nextSlot = 0;
+  private underlyings = new Map<string, { conid: number; months: string[]; at: number }>();
+  private strikeLists = new Map<string, number[]>();
+  private contractLists = new Map<string, Contract[]>();
+  private expirationLists = new Map<string, { value: { formatted: string[]; timestamps: number[] }; at: number }>();
+  private spots = new Map<string, number>();
 
+  constructor(private fetcher: Fetcher = (url, init) => fetch(url, init)) {}
+
+  private async fetch(endpoint: string, options: RequestInit = {}): Promise<Reply> {
+    const wait = Math.max(0, this.nextSlot - Date.now());
+    this.nextSlot = Math.max(Date.now(), this.nextSlot) + PACE_MS;
+    if (wait) await sleep(wait);
     try {
-      const response = await fetch(url, options);
+      const response = await this.fetcher(`${PROXY_BASE}${endpoint}`, options);
       const text = await response.text();
-
-      if (response.status === 401 || response.status === 503) {
-          this.isConnected = false;
-          console.warn(`[IBKR-STATUS] Disconnected (${response.status})`);
-      }
-
-      // Retry logic for 500 Internal Server Error (common during Gateway cold start)
-      if (response.status === 500 && retries > 0) {
-          console.warn(`[IBKR-RETRY] 500 Error on ${endpoint}, retrying in 1s...`);
-          await new Promise(r => setTimeout(r, 1000));
-          return this.fetch(endpoint, options, retries - 1);
-      }
-
-      if (!response.ok) {
-          console.error(`[IBKR-ERR] ${response.status} ${endpoint}:`, text);
-      }
-
-      try { return { ok: response.ok, status: response.status, data: JSON.parse(text) }; } 
-      catch (e) { return { ok: false, status: response.status, error: text }; }
-    } catch (e: any) { 
-        console.error(`[IBKR-NET-ERR] ${endpoint}`, e);
-        throw e; 
+      if (response.status === 401) { this.isConnected = false; this.accountsReady = false; }
+      if (response.status === 429) this.lastError = L('IBKR request limit (429)', 'лимит запросов IBKR (429)');
+      if (!response.ok) console.warn(`[IBKR] ${response.status} ${endpoint}`, text.slice(0, 200));
+      try { return { ok: response.ok, status: response.status, data: JSON.parse(text) }; }
+      catch { return { ok: false, status: response.status, error: text }; }
+    } catch (e: any) {
+      return { ok: false, status: 0, error: e?.message || String(e) };
     }
+  }
+
+  /** IBKR asks for /iserver/accounts before market data, once per session. */
+  private async ensureAccounts() {
+    if (this.accountsReady) return;
+    const res = await this.fetch('/iserver/accounts');
+    this.accountsReady = res.ok;
+  }
+
+  /** The underlying's conid and option months ("DEC26", "JAN27", …), kept for 6 hours. */
+  private async resolve(symbol: string) {
+    const up = symbol.trim().toUpperCase();
+    const hit = this.underlyings.get(up);
+    if (hit && Date.now() - hit.at < 6 * 3600_000) return hit;
+    await this.ensureAccounts();
+    const secType = INDICES.has(up) ? 'IND' : 'STK';
+    let res = await this.fetch(`/iserver/secdef/search?symbol=${encodeURIComponent(up)}&secType=${secType}`);
+    if (!res.ok || !Array.isArray(res.data)) {
+      res = await this.fetch('/iserver/secdef/search', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ symbol: up, secType, name: false }) });
+    }
+    const list: any[] = Array.isArray(res.data) ? res.data : [];
+    const item = list.find(x => String(x.symbol).toUpperCase() === up && (x.sections || []).some((s: any) => s.secType === 'OPT')) || list[0];
+    if (!item?.conid) {
+      this.lastError = L(`${up} not found at IBKR`, `${up} не найден в IBKR`);
+      return null;
+    }
+    const opt = (item.sections || []).find((s: any) => s.secType === 'OPT');
+    const months = String(opt?.months || '').split(';').map((m: string) => m.trim().toUpperCase()).filter(Boolean);
+    const value = { conid: Number(item.conid), months, at: Date.now() };
+    this.underlyings.set(up, value);
+    return value;
+  }
+
+  /**
+   * Snapshot fields of contracts. A contract's first request only subscribes it, so
+   * contracts without prices are asked again (up to three times, 0.7 s apart).
+   */
+  private async snapshot(conids: number[], fields: string[], priceFields: string[]): Promise<Map<number, any>> {
+    await this.ensureAccounts();
+    const out = new Map<number, any>();
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const missing = conids.filter(id => !priceFields.some(f => out.get(id)?.[f] !== undefined));
+      if (!missing.length) break;
+      if (attempt) await sleep(700);
+      for (let i = 0; i < missing.length; i += 100) {
+        const chunk = missing.slice(i, i + 100);
+        const res = await this.fetch(`/iserver/marketdata/snapshot?conids=${chunk.join(',')}&fields=${fields.join(',')}`);
+        for (const row of Array.isArray(res.data) ? res.data : []) {
+          const id = Number(row.conid ?? row.conidEx);
+          if (Number.isFinite(id)) out.set(id, { ...out.get(id), ...row });
+        }
+      }
+    }
+    return out;
+  }
+
+  async getUnderlying(symbol: string): Promise<MarketQuote | null> {
+    if (!this.isConnected) { this.lastError = L('session not connected', 'сессия не подключена'); return null; }
+    const up = symbol.trim().toUpperCase();
+    const und = await this.resolve(up);
+    if (!und) return null;
+    const row = (await this.snapshot([und.conid], ['31', '84', '86', '7283', '6509'], ['31', '84', '86'])).get(und.conid);
+    const last = ibkrNumber(row?.['31']);
+    const bid = ibkrNumber(row?.['84']);
+    const ask = ibkrNumber(row?.['86']);
+    const spot = last > 0 ? last : (bid > 0 && ask > 0 ? (bid + ask) / 2 : NaN);
+    if (!(spot > 0)) {
+      this.lastError = row?.['6509']?.startsWith?.('N') ? L(`no market data subscription for ${up}`, `нет подписки на данные по ${up}`) : L(`no quote for ${up}`, `нет котировки ${up}`);
+      return null;
+    }
+    this.spots.set(up, spot);
+    const iv = ibkrNumber(row?.['7283']);
+    const note = availability(row?.['6509']);
+    return {
+      symbol: up,
+      spot,
+      iv: Number.isFinite(iv) && iv > 0 ? (iv < 5 ? iv * 100 : iv) : undefined,
+      timestamp: Number(row?._updated) > 0 ? Number(row._updated) / 1000 : Date.now() / 1000,
+      source: note ? `IBKR · ${note}` : 'IBKR'
+    };
+  }
+
+  private async strikes(conid: number, month: string): Promise<number[]> {
+    const key = `${conid}:${month}`;
+    const hit = this.strikeLists.get(key);
+    if (hit) return hit;
+    const res = await this.fetch(`/iserver/secdef/strikes?conid=${conid}&sectype=OPT&month=${month}&exchange=SMART`);
+    const list = [...new Set<number>([...(res.data?.call || []), ...(res.data?.put || [])].map(Number).filter(Number.isFinite))].sort((a, b) => a - b);
+    if (list.length) this.strikeLists.set(key, list);
+    return list;
+  }
+
+  /** The contracts of one strike and right for every maturity of the month. */
+  private async contracts(conid: number, month: string, strike: number, right: 'C' | 'P'): Promise<Contract[]> {
+    const key = `${conid}:${month}:${strike}:${right}`;
+    const hit = this.contractLists.get(key);
+    if (hit) return hit;
+    const res = await this.fetch(`/iserver/secdef/info?conid=${conid}&sectype=OPT&month=${month}&strike=${strike}&right=${right}&exchange=SMART`);
+    const rows: any[] = Array.isArray(res.data) ? res.data : res.data ? [res.data] : [];
+    const list = rows.filter(r => r?.conid && r?.maturityDate).map(r => ({ conid: Number(r.conid), right, strike: Number(r.strike ?? strike), maturity: String(r.maturityDate) }));
+    if (res.ok) this.contractLists.set(key, list);
+    return list;
+  }
+
+  private nearest(strikes: number[], spot: number | undefined, count: number) {
+    if (!spot) return strikes.slice(Math.max(0, Math.floor(strikes.length / 2 - count / 2)), Math.floor(strikes.length / 2 + count / 2));
+    return [...strikes].sort((a, b) => Math.abs(a - spot) - Math.abs(b - spot)).slice(0, count).sort((a, b) => a - b);
+  }
+
+  async getExpirations(symbol: string): Promise<{ formatted: string[], timestamps: number[] } | null> {
+    if (!this.isConnected) { this.lastError = L('session not connected', 'сессия не подключена'); return null; }
+    const up = symbol.trim().toUpperCase();
+    const cached = this.expirationLists.get(up);
+    if (cached && Date.now() - cached.at < 30 * 60_000) return cached.value;
+    const und = await this.resolve(up);
+    if (!und) return null;
+    if (!und.months.length) { this.lastError = L(`no options for ${up} at IBKR`, `нет опционов ${up} в IBKR`); return null; }
+    // A month lists all its maturities (weeklies too) under any strike: the one nearest the spot.
+    const days = new Set<string>();
+    for (const month of und.months) {
+      const strikes = await this.strikes(und.conid, month);
+      const [strike] = this.nearest(strikes, this.spots.get(up), 1);
+      if (strike === undefined) continue;
+      for (const c of await this.contracts(und.conid, month, strike, 'C')) days.add(c.maturity);
+    }
+    const today = newYorkDate().replace(/-/g, '');
+    const list = [...days].filter(d => /^\d{8}$/.test(d) && d >= today).sort();
+    if (!list.length) { this.lastError = L(`no expirations for ${up} from IBKR`, `IBKR не вернул экспирации ${up}`); return null; }
+    const value = { formatted: list.map(formatExp), timestamps: list.map(noonUtc) };
+    this.expirationLists.set(up, { value, at: Date.now() });
+    return value;
+  }
+
+  async getOptionChain(symbol: string, expiration: string | number, spotPrice?: number): Promise<OptionChainData | null> {
+    if (!this.isConnected) { this.lastError = L('session not connected', 'сессия не подключена'); return null; }
+    const up = symbol.trim().toUpperCase();
+    const maturity = ibkrMaturity(expiration);
+    const month = ibkrMonth(maturity);
+    const und = await this.resolve(up);
+    if (!und) return null;
+    const strikes = this.nearest(await this.strikes(und.conid, month), spotPrice || this.spots.get(up), BOARD_STRIKES);
+    if (!strikes.length) { this.lastError = L(`no strikes for ${month}`, `нет страйков за ${month}`); return null; }
+    const board: Contract[] = [];
+    for (const strike of strikes) {
+      for (const right of ['C', 'P'] as const) {
+        board.push(...(await this.contracts(und.conid, month, strike, right)).filter(c => c.maturity === maturity));
+      }
+    }
+    if (!board.length) { this.lastError = L(`no contracts for ${formatExp(maturity)}`, `нет контрактов на ${formatExp(maturity)}`); return null; }
+    const rows = await this.snapshot(board.map(c => c.conid), ['31', '84', '86', '87', '7633', '7638', '6509'], ['84', '86', '31']);
+    let latest = 0;
+    let note = '';
+    const toContract = (c: Contract): RealOptionContract => {
+      const r = rows.get(c.conid) || {};
+      if (Number(r._updated) > latest) latest = Number(r._updated);
+      note ||= availability(r['6509']);
+      const iv = ibkrNumber(r['7633']);
+      const spot = spotPrice || this.spots.get(up);
+      return {
+        strike: c.strike,
+        bid: ibkrNumber(r['84']) > 0 ? ibkrNumber(r['84']) : 0,
+        ask: ibkrNumber(r['86']) > 0 ? ibkrNumber(r['86']) : 0,
+        last: ibkrNumber(r['31']) > 0 ? ibkrNumber(r['31']) : 0,
+        vol: ibkrNumber(r['87']) > 0 ? ibkrNumber(r['87']) : 0,
+        iv: Number.isFinite(iv) && iv > 0 ? (iv < 5 ? iv * 100 : iv) : 0,
+        openInterest: ibkrNumber(r['7638']) > 0 ? ibkrNumber(r['7638']) : 0,
+        inTheMoney: spot ? (c.right === 'C' ? spot > c.strike : spot < c.strike) : false
+      };
+    };
+    const calls = board.filter(c => c.right === 'C').map(toContract).sort((a, b) => a.strike - b.strike);
+    const puts = board.filter(c => c.right === 'P').map(toContract).sort((a, b) => a.strike - b.strike);
+    if (![...calls, ...puts].some(o => o.bid > 0 || o.ask > 0 || o.last > 0)) {
+      this.lastError = note === L('not subscribed', 'нет подписки')
+        ? L('no option market data subscription (OPRA)', 'нет подписки на данные опционов (OPRA)')
+        : L('IBKR returned no option quotes', 'IBKR не вернул котировки опционов');
+      return null;
+    }
+    return {
+      expiration: formatExp(maturity),
+      timestamp: noonUtc(maturity),
+      calls,
+      puts,
+      source: note ? `IBKR · ${note}` : 'IBKR',
+      dataTime: latest || Date.now()
+    };
   }
 
   // --- Session Management ---
@@ -84,6 +315,7 @@ export class IBKRService implements MarketDataProvider {
       console.log("[IBKR] Stopping session...");
       await fetch('/ibkr/session/stop', { method: 'POST' });
       this.isConnected = false;
+      this.accountsReady = false;
       return true;
   }
 
@@ -92,138 +324,9 @@ export class IBKRService implements MarketDataProvider {
           const res = await fetch('/ibkr/session/status');
           const data = await res.json();
           this.isConnected = (data.state === 'connected');
+          if (!this.isConnected) this.accountsReady = false;
           return data;
       } catch(e) { return { state: 'error' }; }
-  }
-
-  // --- Provider Interface Implementation ---
-
-  async getUnderlying(symbol: string): Promise<MarketQuote | null> {
-    if (!this.isConnected) return null;
-    const upSymbol = symbol.toUpperCase();
-    
-    // Warmup: Tickle the accounts endpoint to ensure internal sessions are active
-    // This often fixes the first 500 error on search.
-    await this.fetch('/portfolio/accounts');
-
-    // 1. Search for Contract ID (ConID)
-    const search = await this.fetch('/iserver/secdef/search', {
-        method: 'POST',
-        body: JSON.stringify({ symbol: upSymbol, name: false, secType: 'STK' }),
-        headers: { 'Content-Type': 'application/json' }
-    });
-    
-    if (!search.ok || !search.data?.[0]) {
-        console.warn(`[IBKR] Could not find ConID for ${upSymbol}`, search.data);
-        return null;
-    }
-    
-    this.currentConId = search.data[0].conid;
-    console.log(`[IBKR] Resolved ${upSymbol} to ConID: ${this.currentConId}`);
-
-    // 2. Request Market Data Snapshot
-    // Fields: 31 (Last), 7281 (Implied Vol), 84 (Bid), 86 (Ask), 7633 (Implied Vol %)
-    const snap = await this.fetch(`/iserver/marketdata/snapshot?conids=${this.currentConId}&fields=31,7281,84,86,7633`);
-    
-    if (!snap.ok || !snap.data?.[0]) {
-        console.warn(`[IBKR] No market data for ${this.currentConId}`, snap.data);
-        return null;
-    }
-
-    const d = snap.data[0];
-    const spot = parseFloat(d['31']) || (parseFloat(d['84']) + parseFloat(d['86'])) / 2;
-    const ivRaw = parseFloat(d['7633']) || parseFloat(d['7281']);
-
-    return {
-      symbol: upSymbol,
-      spot: spot || 0,
-      iv: isNaN(ivRaw) ? undefined : (ivRaw > 1 ? ivRaw : ivRaw * 100), // Normalize decimal vs percentage
-      timestamp: Date.now() / 1000,
-      source: 'IBKR'
-    };
-  }
-
-  async getExpirations(symbol: string): Promise<{ formatted: string[], timestamps: number[] } | null> {
-    if (!this.isConnected || !this.currentConId) return null;
-    
-    const res = await this.fetch(`/iserver/secdef/strikes?conid=${this.currentConId}&sectype=OPT&exchange=SMART`);
-    
-    if (!res.ok || !res.data?.expiration) {
-        console.warn("[IBKR] Failed to get expirations", res);
-        return null;
-    }
-
-    const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-    const formatted: string[] = [];
-    const timestamps: number[] = [];
-    
-    // IBKR returns YYYYMMDD strings
-    res.data.expiration.forEach((expStr: string) => {
-        const y = parseInt(expStr.slice(0, 4));
-        const m = parseInt(expStr.slice(4, 6)) - 1;
-        const d = parseInt(expStr.slice(6, 8));
-        formatted.push(`${d} ${months[m]} ${y.toString().slice(-2)}`);
-        timestamps.push(Math.floor(Date.UTC(y, m, d, 12, 0, 0) / 1000));
-    });
-    
-    return { formatted, timestamps };
-  }
-
-  async getOptionChain(symbol: string, expiration: string | number, spotPrice?: number): Promise<OptionChainData | null> {
-    if (!this.isConnected || !this.currentConId) return null;
-    
-    let expStr = '';
-    if (typeof expiration === 'string') expStr = expiration;
-    else {
-      const d = new Date(expiration * 1000);
-      const months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-      expStr = `${d.getUTCDate()} ${months[d.getUTCMonth()]} ${d.getUTCFullYear().toString().slice(-2)}`;
-    }
-
-    // Convert "19 DEC 25" -> monthCode and Maturity for IBKR
-    const parts = expStr.split(' ');
-    const monthMap: Record<string, string> = { 'JAN':'01', 'FEB':'02', 'MAR':'03', 'APR':'04', 'MAY':'05', 'JUN':'06', 'JUL':'07', 'AUG':'08', 'SEP':'09', 'OCT':'10', 'NOV':'11', 'DEC':'12' };
-    const maturity = `20${parts[2]}${monthMap[parts[1]]}${parts[0].padStart(2, '0')}`;
-    const monthCode = parts[1] + parts[2];
-
-    // 1. Get SecDef Info (Contracts)
-    const info = await this.fetch(`/iserver/secdef/info?conid=${this.currentConId}&sectype=OPT&month=${monthCode}&exchange=SMART`);
-    if (!info.ok || !Array.isArray(info.data)) return null;
-
-    // Filter for exact maturity match (handle weeklies vs monthlies in same month)
-    const contracts = info.data.filter((c: any) => c.maturity === maturity);
-    
-    // 2. Batch Request Market Data
-    const CHUNK_SIZE = 50; 
-    const calls: RealOptionContract[] = [];
-    const puts: RealOptionContract[] = [];
-    
-    for (let i = 0; i < contracts.length; i += CHUNK_SIZE) {
-        const chunk = contracts.slice(i, i + CHUNK_SIZE);
-        const conids = chunk.map((c: any) => c.conid).join(',');
-        
-        const snaps = await this.fetch(`/iserver/marketdata/snapshot?conids=${conids}&fields=31,84,86,7281,7633`);
-        const snapData = Array.isArray(snaps.data) ? snaps.data : [];
-
-        chunk.forEach((contract: any) => {
-            const s = snapData.find((sd: any) => sd.conid === contract.conid);
-            const opt: RealOptionContract = {
-                strike: parseFloat(contract.strike),
-                bid: s ? parseFloat(s['84']) || 0 : 0,
-                ask: s ? parseFloat(s['86']) || 0 : 0,
-                last: s ? parseFloat(s['31']) || 0 : 0,
-                vol: 0, 
-                iv: s ? (parseFloat(s['7633']) || parseFloat(s['7281']) || 0) * 100 : 0
-            };
-            
-            if (opt.iv < 5 && opt.iv > 0) opt.iv *= 100;
-
-            if (contract.right === 'C') calls.push(opt);
-            else puts.push(opt);
-        });
-    }
-
-    return { expiration: expStr, timestamp: Date.now() / 1000, calls, puts, source: 'IBKR' };
   }
 
   // --- IBKR Portfolio Methods ---

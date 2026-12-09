@@ -239,7 +239,44 @@ class IbkrGateway {
     });
   }
 
-  requestStatus() {
+  /** POST to the gateway's API; resolves with the status code (0 when it does not answer). */
+  post(pathname, body = {}) {
+    return new Promise(resolve => {
+      const payload = JSON.stringify(body);
+      const request = https.request(`${this.apiUrl()}${pathname}`, {
+        method: 'POST',
+        rejectUnauthorized: false,
+        timeout: 8000,
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) }
+      }, response => { response.resume(); resolve(response.statusCode || 0); });
+      request.on('timeout', () => request.destroy());
+      request.on('error', () => resolve(0));
+      request.end(payload);
+    });
+  }
+
+  /**
+   * Keeps the session usable: after the browser sign-in the brokerage session may
+   * still need /iserver/auth/ssodh/init (tried at most every 30 s), and a session
+   * with no requests for a few minutes goes to sleep unless /tickle is called.
+   */
+  async keepAlive(status) {
+    const now = Date.now();
+    if (status.authenticated && status.connected) {
+      if (!this.lastTickle || now - this.lastTickle > 60000) { this.lastTickle = now; await this.post('/tickle'); }
+    } else if (status.connected !== undefined && (!this.lastInit || now - this.lastInit > 30000)) {
+      this.lastInit = now;
+      await this.post('/iserver/auth/ssodh/init', { publish: true, compete: true });
+    }
+  }
+
+  async requestStatus() {
+    const status = await this.fetchStatus();
+    if (status.authenticated !== undefined) void this.keepAlive(status);
+    return status;
+  }
+
+  fetchStatus() {
     return new Promise(resolve => {
       const request = https.get(`${this.apiUrl()}/iserver/auth/status`, {
         rejectUnauthorized: false,

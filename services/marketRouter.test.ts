@@ -46,12 +46,18 @@ describe('marketRouter', () => {
     mocks.publicGetUnderlying.mockResolvedValue({ symbol: 'AAPL', spot: 240, timestamp: null, source: 'CBOE' });
     await router.getUnderlying('AAPL');
     expect(mocks.ibkr.getUnderlying).not.toHaveBeenCalled();
+    expect((await router.getUnderlying('AAPL'))?.source).toBe('CBOE instead of IBKR · IBKR: session not connected');
 
     mocks.ibkr.isConnected = true;
+    (mocks.ibkr as any).lastError = 'no quote for AAPL';
     mocks.ibkr.getUnderlying.mockResolvedValueOnce(null);
     const quote = await router.getUnderlying('AAPL');
     expect(mocks.ibkr.getUnderlying).toHaveBeenCalledTimes(1);
-    expect(quote?.source).toBe('CBOE');
+    // The public feed stands in, and says so.
+    expect(quote?.source).toBe('CBOE instead of IBKR · IBKR: no quote for AAPL');
+
+    mocks.ibkr.getUnderlying.mockResolvedValueOnce({ symbol: 'AAPL', spot: 241, timestamp: 1, source: 'IBKR' });
+    expect((await router.getUnderlying('AAPL'))?.source).toBe('IBKR');
   });
 
   it('loads option boards from the public feed', async () => {

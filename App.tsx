@@ -2093,9 +2093,18 @@ const AppContent: React.FC = () => {
         <div className="flex items-center gap-4">
             <DataHubMenu value={dataSource} onChange={handleDataSourceChange} />
 
-            {ibkrConnected ? (
+            {ibkrConnected && dataSource === DataSource.IBKR && realChainData?.source && !realChainData.source.startsWith('IBKR') ? (
+                // Signed in, but the board on screen is the public feed's: say so, and why.
+                <div title={realChainData.source} className="flex items-center gap-2 text-amber-500 text-[9px] font-black uppercase tracking-tighter bg-amber-500/10 px-4 py-1.5 rounded-full border border-amber-500/30">
+                    <AlertCircle className="w-3.5 h-3.5" /> {L('Gateway on · board not from IBKR', 'Шлюз подключён · доска не из IBKR')}
+                </div>
+            ) : ibkrConnected ? (
                 <div className="flex items-center gap-2 text-emerald-500 text-[9px] font-black uppercase tracking-tighter bg-emerald-500/10 px-4 py-1.5 rounded-full border border-emerald-500/20">
                     <ShieldCheck className="w-3.5 h-3.5" /> {L('Live Gateway', 'Шлюз подключён')}
+                </div>
+            ) : dataSource === DataSource.IBKR ? (
+                <div title={L('Sign in on the gateway page in the browser; until then the public feed serves the data', 'Войдите на странице шлюза в браузере; до этого данные идут из публичных источников')} className="flex items-center gap-2 text-amber-500 text-[9px] font-black uppercase tracking-tighter bg-amber-500/10 px-4 py-1.5 rounded-full border border-amber-500/30">
+                    <RefreshCw className="w-3.5 h-3.5" /> {L('Waiting for IBKR sign-in', 'Ожидание входа в IBKR')}
                 </div>
             ) : (
                 <div className="flex items-center gap-2 text-slate-600 text-[9px] font-black uppercase tracking-tighter bg-slate-900 px-4 py-1.5 rounded-full border border-slate-800">
