@@ -298,10 +298,21 @@ class PublicMarketProvider implements MarketDataProvider {
     }
 
     // 2. Fallback to Yahoo
-    const yData = await this.fetchYahooOptions(upSymbol, targetTs);
-    const result = yData?.optionChain?.result?.[0];
-    if (result?.options?.[0]) {
-        const chain = result.options[0];
+    // Yahoo answers only for the exact timestamp it lists (midnight UTC of the
+    // expiration day); any other moment of the same day gets an empty board. The
+    // app keeps expirations at noon UTC, so the day is matched against Yahoo's list.
+    const day = Math.floor(targetTs / 86400);
+    let yData = await this.fetchYahooOptions(upSymbol, day * 86400);
+    let result = yData?.optionChain?.result?.[0];
+    const listed = (result?.expirationDates ?? []) as number[];
+    const exact = listed.find(ts => Math.floor(ts / 86400) === day);
+    if (exact !== undefined && exact !== day * 86400) {
+        yData = await this.fetchYahooOptions(upSymbol, exact);
+        result = yData?.optionChain?.result?.[0];
+    }
+    const yahooChain = result?.options?.[0];
+    if (yahooChain && ((yahooChain.calls?.length ?? 0) + (yahooChain.puts?.length ?? 0)) > 0) {
+        const chain = yahooChain;
         const mapper = (o: any): RealOptionContract => ({
             strike: o.strike,
             bid: o.bid || 0,
