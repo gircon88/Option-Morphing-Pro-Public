@@ -160,7 +160,10 @@ async function startLocalServer() {
     }
   });
 
-  web.get('/ibkr/session/check', (_, response) => response.json(ibkr.check()));
+  web.get('/ibkr/session/check', async (_, response) => {
+    try { response.json(await ibkr.check()); }
+    catch (error) { response.status(500).json({ error: error.message }); }
+  });
   web.post('/ibkr/session/start', async (_, response) => {
     try {
       // Starting the gateway from the data-source dialog is asking for IBKR: switch it on.

@@ -1,7 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const https = require('node:https');
-const { spawn, spawnSync } = require('node:child_process');
+const { spawn, spawnSync, execFile } = require('node:child_process');
 
 /** Official download page of the Client Portal Gateway (step 3, "Download"). */
 const GATEWAY_DOWNLOAD_URL = 'https://www.interactivebrokers.com/docs/web-api/api/web-api/quick-start';
@@ -27,25 +27,81 @@ function readGatewayConf(text) {
   return { port: Number.isInteger(port) && port > 0 ? port : null, ssl: ssl === undefined ? true : ssl === 'true' };
 }
 
-/**
- * The java the gateway will run with: the configured one (a java.exe, its bin
- * folder or a JDK/JRE folder), else JAVA_HOME, else the PATH. Null when none works.
- */
-function findJava(configured, env = process.env, run = spawnSync) {
-  const candidates = [];
-  if (configured) {
-    candidates.push(configured, path.join(configured, javaExe), path.join(configured, 'bin', javaExe));
-  } else {
-    if (env.JAVA_HOME) candidates.push(path.join(env.JAVA_HOME, 'bin', javaExe));
-    candidates.push('java');
-  }
-  for (const candidate of candidates) {
-    if (candidate !== 'java' && !(fs.existsSync(candidate) && fs.statSync(candidate).isFile())) continue;
-    const probe = run(candidate, ['-version'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
-    if (probe.status === 0) {
-      const version = /version "([^"]+)"/.exec(`${probe.stderr || ''}${probe.stdout || ''}`)?.[1] || '';
-      return { command: candidate, version, explicit: candidate !== 'java' };
+/** Folders where Java installers put java(.exe) on Windows. */
+function windowsJavaDirs(env = process.env) {
+  const dirs = [];
+  const roots = [env.ProgramFiles || 'C:\\Program Files', env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)', env.ProgramData || 'C:\\ProgramData'];
+  for (const root of roots) {
+    for (const link of ['javapath', 'java8path']) dirs.push(path.join(root, 'Common Files', 'Oracle', 'Java', link), path.join(root, 'Oracle', 'Java', link));
+    for (const vendor of ['Java', 'Eclipse Adoptium', 'Microsoft', 'Zulu', 'Amazon Corretto', 'BellSoft', 'Semeru']) {
+      const base = path.join(root, vendor);
+      try {
+        for (const name of fs.readdirSync(base)) dirs.push(path.join(base, name, 'bin'));
+      } catch {}
     }
+  }
+  return dirs;
+}
+
+/**
+ * PATH as Windows has it now (machine + user, from the registry): an app started
+ * before Java was installed still has the old PATH in its own environment.
+ */
+function registryPathDirs(run = spawnSync) {
+  const dirs = [];
+  for (const key of ['HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment', 'HKCU\\Environment']) {
+    try {
+      const out = run('reg', ['query', key, '/v', 'Path'], { encoding: 'utf8', timeout: 5000, windowsHide: true });
+      const value = /Path\s+REG_(?:EXPAND_)?SZ\s+(.*)/i.exec(out.stdout || '')?.[1] || '';
+      for (const part of value.split(';')) {
+        const dir = part.trim().replace(/%([^%]+)%/g, (_, name) => process.env[name] || `%${name}%`);
+        if (dir) dirs.push(dir);
+      }
+    } catch {}
+  }
+  return dirs;
+}
+
+/** `java -version` of one candidate: its version, or null when it does not run. */
+function probeJava(command) {
+  return new Promise(resolve => {
+    try {
+      execFile(command, ['-version'], { timeout: 30000, windowsHide: true }, (error, stdout, stderr) => {
+        if (error) return resolve(null);
+        resolve(/version "([^"]+)"/.exec(`${stderr || ''}${stdout || ''}`)?.[1] || '?');
+      });
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+const isFile = candidate => { try { return fs.statSync(candidate).isFile(); } catch { return false; } };
+
+/**
+ * The java the gateway will run with: the configured one (java.exe, its bin
+ * folder or a JDK/JRE folder); else JAVA_HOME, the PATH, the PATH Windows has now
+ * and the usual install folders. Null when none runs.
+ */
+async function findJava(configured, env = process.env, probe = probeJava) {
+  const fromDir = dir => [path.join(dir, javaExe), path.join(dir, 'bin', javaExe)];
+  let candidates;
+  if (configured) {
+    candidates = [configured, ...fromDir(configured)];
+  } else {
+    candidates = [];
+    if (env.JAVA_HOME) candidates.push(path.join(env.JAVA_HOME, 'bin', javaExe));
+    const pathDirs = String(env.PATH || env.Path || '').split(path.delimiter).filter(Boolean);
+    const extra = isWindows ? [...registryPathDirs(), ...windowsJavaDirs(env)] : ['/usr/bin', '/usr/local/bin'];
+    for (const dir of [...pathDirs, ...extra]) candidates.push(path.join(dir, javaExe));
+  }
+  const seen = new Set();
+  for (const candidate of candidates) {
+    const key = candidate.toLowerCase();
+    if (seen.has(key) || !isFile(candidate)) continue;
+    seen.add(key);
+    const version = await probe(candidate);
+    if (version) return { command: candidate, version };
   }
   return null;
 }
@@ -74,16 +130,23 @@ class IbkrGateway {
   authUrl() { return this.endpoint().origin; }
   apiUrl() { return `${this.authUrl()}/v1/api`; }
 
+  /** The Java to use; a found one is kept for 10 minutes per configured path, a miss is not kept. */
+  async java() {
+    const configured = this.config().javaPath || '';
+    const cached = this.javaCache;
+    if (cached && cached.path === configured && Date.now() - cached.at < 10 * 60000) return cached.java;
+    let java = null;
+    try { java = await this.findJava(configured); } catch { java = null; }
+    this.javaCache = java ? { path: configured, at: Date.now(), java } : null;
+    return java;
+  }
+
   /** What is still missing before the gateway can start. */
-  check() {
+  async check() {
     const config = this.config();
     const files = gatewayFiles(config.gatewayPath);
-    const folder = !!files && fs.existsSync(files.run) && fs.existsSync(files.conf);
-    // `java -version` takes a moment: its answer is kept for a minute per configured path.
-    if (!this.javaCache || this.javaCache.path !== config.javaPath || Date.now() - this.javaCache.at > 60000) {
-      this.javaCache = { path: config.javaPath, at: Date.now(), java: this.findJava(config.javaPath) };
-    }
-    const java = this.javaCache.java;
+    const folder = !!files && isFile(files.run) && isFile(files.conf);
+    const java = await this.java();
     return {
       folder,
       gatewayPath: config.gatewayPath || '',
@@ -119,7 +182,7 @@ class IbkrGateway {
    * until it answers, so the sign-in page is opened only once it can load.
    */
   async start() {
-    const check = this.check();
+    const check = await this.check();
     if (!check.folder) throw new Error('Client Portal Gateway folder is not set or has no bin/run.bat and root/conf.yaml');
     if (!check.java) throw new Error('Java was not found: install Java or set its path in Settings');
     if (await this.probe()) {
@@ -127,7 +190,7 @@ class IbkrGateway {
       this.error = null;
       return { ...this.status(), authUrl: this.authUrl() };
     }
-    if (!this.process) this.launch();
+    if (!this.process) this.launch(await this.java());
     const deadline = Date.now() + START_TIMEOUT_MS;
     while (Date.now() < deadline) {
       if (!this.process) {
@@ -145,17 +208,17 @@ class IbkrGateway {
     throw new Error(this.error);
   }
 
-  launch() {
+  launch(java) {
     const config = this.config();
     const files = gatewayFiles(config.gatewayPath);
-    const java = this.findJava(config.javaPath);
     const env = { ...process.env };
-    // run.bat calls plain `java`: a configured Java goes first on its PATH.
-    if (java?.explicit) {
+    // run.bat calls plain `java`: the Java found goes first on its PATH (the app's
+    // own PATH may predate the Java install).
+    if (java) {
       const bin = path.dirname(java.command);
       env.PATH = `${bin}${path.delimiter}${env.PATH || env.Path || ''}`;
       if (isWindows) env.Path = env.PATH;
-      env.JAVA_HOME = path.dirname(bin);
+      if (path.basename(bin).toLowerCase() === 'bin') env.JAVA_HOME = path.dirname(bin);
     }
     this.state = 'starting';
     this.error = null;

@@ -727,6 +727,18 @@ const AppContent: React.FC = () => {
   };
 
   useEffect(() => { syncMarketData(); }, []);
+  // A saved IBKR choice holds only while its gateway session does: without one the
+  // app starts on the public feed rather than naming IBKR while serving CBOE/Yahoo.
+  useEffect(() => {
+    if (INITIAL_WORKSPACE.dataSource !== DataSource.IBKR) return;
+    void ibkr.getSessionStatus().then(status => {
+      if (status.state === 'connected') { setIbkrConnected(true); return; }
+      setDataSource(DataSource.MANUAL);
+      marketRouter.setSource(DataSource.MANUAL);
+      void syncMarketData(undefined, DataSource.MANUAL);
+    });
+  }, []);
+
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -1907,7 +1919,11 @@ const AppContent: React.FC = () => {
       {showLogin && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
             <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md shadow-2xl p-6 relative">
-                <button onClick={() => setShowLogin(false)} className="absolute top-4 right-4 text-slate-500 hover:text-slate-300"><X className="w-5 h-5"/></button>
+                <button onClick={() => {
+                    setShowLogin(false);
+                    // Closed without starting the gateway: IBKR is not in use, say so.
+                    if (!ibkrConnected && !ibkrStarting) { setDataSource(DataSource.MANUAL); marketRouter.setSource(DataSource.MANUAL); void syncMarketData(undefined, DataSource.MANUAL); }
+                }} className="absolute top-4 right-4 text-slate-500 hover:text-slate-300"><X className="w-5 h-5"/></button>
                 <div className="flex flex-col items-center mb-6">
                     <div className="w-12 h-12 bg-amber-500 rounded-lg flex items-center justify-center text-slate-900 font-black text-xl mb-3 shadow-lg shadow-amber-500/20">OM</div>
                     <h2 className="text-xl font-bold text-white uppercase tracking-widest">{L('Gateway Access', 'Доступ к шлюзу')}</h2>
@@ -1931,7 +1947,11 @@ const AppContent: React.FC = () => {
                         {ibkrStarting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
                         {ibkrStarting ? L('Starting the gateway…', 'Запуск шлюза…') : L('Launch Official Gateway', 'Запустить официальный шлюз')}
                     </button>
-                    <button onClick={() => { setShowLogin(false); setAnalysisTab('settings'); setIsChartExpanded(true); }} className={`text-[9px] font-black uppercase tracking-widest hover:text-white ${ibkrCheck.check && !ibkrCheck.check.ready ? 'text-amber-500' : 'text-slate-500'}`}>{L('Configure Gateway', 'Настроить шлюз')}</button>
+                    <button onClick={() => {
+                        setShowLogin(false); setAnalysisTab('settings'); setIsChartExpanded(true);
+                        // Until the gateway is set up and started the public feed serves the data.
+                        if (!ibkrConnected) { setDataSource(DataSource.MANUAL); marketRouter.setSource(DataSource.MANUAL); void syncMarketData(undefined, DataSource.MANUAL); }
+                    }} className={`text-[9px] font-black uppercase tracking-widest hover:text-white ${ibkrCheck.check && !ibkrCheck.check.ready ? 'text-amber-500' : 'text-slate-500'}`}>{L('Configure Gateway', 'Настроить шлюз')}</button>
                 </div> : <form onSubmit={async (e) => { e.preventDefault(); await ibkr.startSession(creds); setShowLogin(false); }} className="flex flex-col gap-4">
                     <input type="text" value={creds.username} onChange={e => setCreds({...creds, username: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded p-3 text-sm text-white focus:border-amber-500 outline-none font-mono" placeholder={L('GATEWAY USERNAME', 'ЛОГИН ШЛЮЗА')} required />
                     <input type="password" value={creds.password} onChange={e => setCreds({...creds, password: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded p-3 text-sm text-white focus:border-amber-500 outline-none font-mono" placeholder={L('SECURE PASSWORD', 'ПАРОЛЬ')} required />
