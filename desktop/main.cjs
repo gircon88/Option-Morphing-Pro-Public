@@ -185,15 +185,26 @@ async function startLocalServer() {
   web.get('*', (_, response) => response.sendFile(path.join(dist, 'index.html')));
 
   await new Promise((resolve, reject) => {
-    // `npm run dev:desktop` pins the port so Vite can proxy /proxy, /ibkr and
-    // /v1/api here; a packaged build always takes a random free port.
-    const port = !app.isPackaged && Number(process.env.OM_LOCAL_PORT) > 0 ? Number(process.env.OM_LOCAL_PORT) : 0;
-    server = web.listen(port, '127.0.0.1', () => {
-      const address = server.address();
-      baseUrl = `http://127.0.0.1:${address.port}`;
-      resolve();
-    });
-    server.once('error', reject);
+    // The port is fixed: the windows' localStorage (portfolios, journal, tickers,
+    // every remembered setting) belongs to the page's origin, port included, so a
+    // new port on every start used to begin with an empty storage each time.
+    // `npm run dev:desktop` pins its own port so Vite can proxy /proxy, /ibkr and
+    // /v1/api here. If the port is taken, the next ones are tried.
+    const pinned = !app.isPackaged && Number(process.env.OM_LOCAL_PORT) > 0 ? Number(process.env.OM_LOCAL_PORT) : null;
+    const candidates = pinned ? [pinned] : [47831, 47832, 47833, 47834, 47835];
+    const tryPort = (index) => {
+      const attempt = web.listen(candidates[index], '127.0.0.1', () => {
+        server = attempt;
+        baseUrl = `http://127.0.0.1:${attempt.address().port}`;
+        if (index > 0) console.warn('[server] port', candidates[0], 'was busy, using', attempt.address().port);
+        resolve();
+      });
+      attempt.once('error', (error) => {
+        if (error.code === 'EADDRINUSE' && index + 1 < candidates.length) tryPort(index + 1);
+        else reject(error);
+      });
+    };
+    tryPort(0);
   });
 }
 
