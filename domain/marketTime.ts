@@ -1,8 +1,8 @@
 /**
  * The time market data refers to — not when this app fetched it.
  *
- * CBOE's delayed-quotes JSON carries `timestamp: "2026-11-27 14:35:12"` in New
- * York time (its quotes are delayed about 15 minutes); Yahoo reports
+ * CBOE's delayed-quotes JSON carries `timestamp: "2026-12-09 17:17:15"` in UTC
+ * (its quotes are delayed about 15 minutes); Yahoo reports
  * `regularMarketTime` in epoch seconds. Both become epoch milliseconds here,
  * and the header shows them as ЧЧ:ММ:СС in the computer's local time.
  */
@@ -19,22 +19,17 @@ export function newYorkOffsetMinutes(utcMillis: number): number {
 }
 
 /**
- * "2026-11-27 14:35:12" → epoch ms, or null. CBOE's pages label this time ET,
- * so it is read as New York time. Delayed data can never be from the future: a
- * reading that lands more than 5 minutes ahead of `now` means the feed sent
- * UTC after all, and the same digits are taken as UTC instead.
+ * "2026-12-09 17:17:15" → epoch ms, or null. The digits are UTC: they match the
+ * file's own Last-Modified header in GMT (CBOE's pages label their times ET, the
+ * JSON does not). Reading them as New York time made a file that had stopped
+ * updating look hours fresher than it was. `now` is kept for callers; unused.
  */
-export function parseCboeTimestamp(text: unknown, now = Date.now()): number | null {
+export function parseCboeTimestamp(text: unknown, _now = Date.now()): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z)?$/.exec(String(text ?? '').trim());
   if (!m) return null;
   const [y, mo, d, h, mi, s] = m.slice(1, 7).map(Number);
-  const naive = Date.UTC(y, mo - 1, d, h, mi, s);
-  if (!Number.isFinite(naive)) return null;
-  if (m[7]) return naive;
-  // Two passes settle the offset across a DST change.
-  let newYork = naive - newYorkOffsetMinutes(naive) * 60000;
-  newYork = naive - newYorkOffsetMinutes(newYork) * 60000;
-  return newYork > now + 5 * 60000 ? naive : newYork;
+  const utc = Date.UTC(y, mo - 1, d, h, mi, s);
+  return Number.isFinite(utc) ? utc : null;
 }
 
 /** Epoch ms → "14:35:12" in local time. */

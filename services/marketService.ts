@@ -3,6 +3,7 @@ import { RealOptionContract, OptionChainData, MarketDataProvider, MarketQuote } 
 import { parseCboeTimestamp } from '../domain/marketTime';
 import { recordIv } from './ivHistory';
 import { cboeIvPercent, newYorkDate, occRootOf, standardRoot, standardSeries } from '../domain/occRoots';
+import { feedHealth } from '../domain/feedHealth';
 
 interface CboeOption {
   option: string;
@@ -111,11 +112,36 @@ class PublicMarketProvider implements MarketDataProvider {
       return await fetchViaProxy(url);
   }
 
-  async getUnderlying(symbol: string): Promise<MarketQuote | null> {
+  /** Why the CBOE file of a ticker is not trusted right now (absent while it is). */
+  private staleReason: Record<string, string | undefined> = {};
+
+  /**
+   * The CBOE file, if it can be trusted now. During the US session a file that has
+   * stopped updating (old time, quotes on almost no contracts) is set aside so the
+   * next provider answers; `allowStale` takes it anyway when no other provider can.
+   */
+  private async trustedCboe(upSymbol: string, allowStale: boolean): Promise<CboeResponse | null> {
+    const cboe = await this.fetchCboeData(upSymbol);
+    if (!cboe?.data) return null;
+    const options = cboe.data.options ?? [];
+    const health = feedHealth(parseCboeTimestamp(cboe.timestamp), options.filter(o => (o.bid || 0) > 0).length, options.length);
+    this.staleReason[upSymbol] = health.stale ? health.reason : undefined;
+    if (health.stale && !allowStale) console.warn(`[market] CBOE ${upSymbol} looks stale (${health.reason}) — using another provider`);
+    return health.stale && !allowStale ? null : cboe;
+  }
+
+  /** Source label: the provider, and why CBOE was passed over or why its data is suspect. */
+  private sourceLabel(provider: 'CBOE' | 'Yahoo', upSymbol: string): string {
+    const reason = this.staleReason[upSymbol];
+    if (!reason) return provider;
+    return provider === 'CBOE' ? `CBOE · ${reason}` : `Yahoo · CBOE: ${reason}`;
+  }
+
+  async getUnderlying(symbol: string, allowStale = false): Promise<MarketQuote | null> {
     const upSymbol = symbol.toUpperCase();
     
     // Try CBOE first for indices, Yahoo for stocks
-    const cboe = await this.fetchCboeData(upSymbol);
+    const cboe = await this.trustedCboe(upSymbol, allowStale);
     if (cboe?.data?.current_price) {
         // IV30 builds the local history behind IV Rank / IV Percentile.
         if (cboe.data.iv30) recordIv(upSymbol, cboe.data.iv30);
@@ -125,7 +151,7 @@ class PublicMarketProvider implements MarketDataProvider {
           iv: cboe.data.iv30, // Extract IV30 from CBOE JSON
           // CBOE's own time for its (delayed) data, not the moment we fetched it.
           timestamp: (() => { const t = parseCboeTimestamp(cboe.timestamp); return t === null ? null : t / 1000; })(),
-          source: 'CBOE' 
+          source: this.sourceLabel('CBOE', upSymbol)
         };
     }
 
@@ -140,17 +166,18 @@ class PublicMarketProvider implements MarketDataProvider {
             change: meta.regularMarketPrice - (meta.previousClose || meta.chartPreviousClose),
             changePercent: meta.previousClose ? ((meta.regularMarketPrice - meta.previousClose) / meta.previousClose) * 100 : 0,
             timestamp: meta.regularMarketTime || Date.now() / 1000,
-            source: 'Yahoo'
+            source: this.sourceLabel('Yahoo', upSymbol)
         };
     }
-    return null;
+    // Nobody else answered: a stale CBOE quote is still better than none.
+    return !allowStale && this.staleReason[upSymbol] ? this.getUnderlying(symbol, true) : null;
   }
 
-  async getExpirations(symbol: string): Promise<{ formatted: string[], timestamps: number[] } | null> {
+  async getExpirations(symbol: string, allowStale = false): Promise<{ formatted: string[], timestamps: number[] } | null> {
     const upSymbol = symbol.toUpperCase();
     
     // Strategy: Try CBOE, fallback to Yahoo
-    const cboe = await this.fetchCboeData(upSymbol);
+    const cboe = await this.trustedCboe(upSymbol, allowStale);
     if (cboe?.data?.options) {
         // Robust extraction: Parse OCC symbol instead of relying on 'expiration' field
         const timestampSet = new Set<number>();
@@ -195,10 +222,10 @@ class PublicMarketProvider implements MarketDataProvider {
         };
     }
 
-    return null;
+    return !allowStale && this.staleReason[upSymbol] ? this.getExpirations(symbol, true) : null;
   }
 
-  async getOptionChain(symbol: string, expiration: string | number, spot?: number): Promise<OptionChainData | null> {
+  async getOptionChain(symbol: string, expiration: string | number, spot?: number, allowStale = false): Promise<OptionChainData | null> {
     const upSymbol = symbol.toUpperCase();
     
     let targetTs = 0;
@@ -209,7 +236,7 @@ class PublicMarketProvider implements MarketDataProvider {
     }
 
     // 1. Try CBOE with robust parsing
-    const cboe = await this.fetchCboeData(upSymbol);
+    const cboe = await this.trustedCboe(upSymbol, allowStale);
     if (cboe?.data?.options) {
         const targetDateObj = new Date(targetTs * 1000);
         const targetDateStr = targetDateObj.toISOString().split('T')[0]; // YYYY-MM-DD
@@ -264,7 +291,7 @@ class PublicMarketProvider implements MarketDataProvider {
                 timestamp: targetTs,
                 calls,
                 puts,
-                source: 'CBOE',
+                source: this.sourceLabel('CBOE', upSymbol),
                 dataTime: parseCboeTimestamp(cboe.timestamp) ?? undefined
             };
         }
@@ -291,12 +318,12 @@ class PublicMarketProvider implements MarketDataProvider {
             timestamp: targetTs,
             calls: (chain.calls || []).map(mapper),
             puts: (chain.puts || []).map(mapper),
-            source: 'Yahoo',
+            source: this.sourceLabel('Yahoo', upSymbol),
             dataTime: Number.isFinite(result.quote?.regularMarketTime) ? result.quote.regularMarketTime * 1000 : undefined
         };
     }
 
-    return null;
+    return !allowStale && this.staleReason[upSymbol] ? this.getOptionChain(symbol, expiration, spot, true) : null;
   }
 
   private parseFormattedExpToTs(exp: string): number {

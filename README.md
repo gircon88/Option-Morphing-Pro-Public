@@ -92,6 +92,8 @@ The header shows the data time **ЧЧ:ММ:СС** in the computer's local time (
 A quote belongs to the selection it was fetched for — one symbol on one data source — and is shown only while that selection is still the one you are on. Leaving the symbol or the source retires it, and so does coming back to a symbol and source you had already left. Until the first quote for the selection arrives, nothing is priced: the header, the option board, the current marker on the graph and the strategy numbers say there is no current price, and inputs that need a spot (percentage slice targets, adding a stock leg) stay disabled.
 
 
+A delayed feed can keep being served after its producer stopped updating it (on 9 Dec 2026 CBOE's file stayed at its 07:33 New York state all session, with quotes on 2 % of the contracts). During the US regular session (Mon–Fri 9:30–16:00 New York) a CBOE file older than 30 minutes, or with quotes on fewer than 10 % of the contracts, is set aside and Yahoo answers instead; the board's source then reads «Yahoo · CBOE: data from 13:33». If Yahoo does not answer either, the CBOE data is still shown, labelled «CBOE · data from …». CBOE's timestamp is UTC (it matches the file's Last-Modified).
+
 ## Language
 
 The interface is in Russian or English: **RU / EN** in the header. On the first start the app follows the system language (Russian for ru/be/uk/kk, English otherwise); the choice is remembered, and switching reloads every open window (the workspace state is kept). Trading terms (P/L, IV, HV, DTE, OI, Theo, greeks, Call/Put, Bid/Ask) stay as they are in both languages.
