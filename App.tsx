@@ -921,9 +921,10 @@ const AppContent: React.FC = () => {
                const contractList = leg.type === OptionType.CALL ? legBoard.calls : legBoard.puts;
                // Simple match on strike
                const contract = contractList.find(c => Math.abs(c.strike - leg.strike) < 0.001);
-               if (contract) {
-                   // If Sell -> Bid, If Buy -> Ask
-                   newPrice = leg.side === 'BUY' ? contract.ask : contract.bid;
+               // If Sell -> Bid, If Buy -> Ask; a missing (zero) quote falls to the model.
+               const quote = contract ? (leg.side === 'BUY' ? contract.ask : contract.bid) : 0;
+               if (Number.isFinite(quote) && quote > 0) {
+                   newPrice = quote;
                    foundRealPrice = true;
                }
            }
@@ -1210,14 +1211,33 @@ const AppContent: React.FC = () => {
     }
   }, [selectedSymbol, dataSource, selectedExp, liveSpot]);
 
-  // Every time the selected board is refreshed, the other open groups follow.
+  /**
+   * Expirations the position's option legs on this ticker use. Their boards are
+   * loaded on every refresh even while their groups are collapsed, so the legs are
+   * always marked at market prices, not at the model's.
+   */
+  const legExpirations = useMemo(() => [...new Set(legs
+    .filter(l => l.type !== OptionType.STOCK && normalizeSymbol(l.symbol || selectedSymbol) === normalizeSymbol(selectedSymbol))
+    .map(l => l.expiration))].sort(), [legs, selectedSymbol]);
+  const legExpirationsKey = legExpirations.join('|');
+
+  // Every time the selected board is refreshed, the other open groups — and the
+  // expirations the legs are in — follow.
   useEffect(() => {
     if (!realChainData || !chainIsCurrent) return;
-    const others = expandedExps.filter(exp => exp !== selectedExp);
+    const others = [...new Set([...expandedExps, ...legExpirations])].filter(exp => exp !== selectedExp);
     if (!others.length) return;
     void loadExtraBoards(others);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [realChainData]);
+
+  // A leg in an expiration with no board yet (just added, or a portfolio loaded) gets one now.
+  useEffect(() => {
+    if (!realChainData || !chainIsCurrent) return;
+    const missing = legExpirations.filter(exp => exp !== selectedExp && !extraBoards[exp]);
+    if (missing.length) void loadExtraBoards(missing);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [legExpirationsKey, chainIsCurrent]);
 
   const handleExpandedChange = (next: string[]) => {
     const opened = next.filter(exp => !expandedExps.includes(exp) && exp !== selectedExp);
