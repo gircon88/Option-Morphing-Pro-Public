@@ -7,7 +7,8 @@ contextBridge.exposeInMainWorld('desktopAPI', Object.freeze({
   updateSettings: patch => ipcRenderer.invoke('settings:update', patch),
   pickDirectory: () => ipcRenderer.invoke('dialog:directory'),
   ibkr: Object.freeze({
-    openAuth: () => ipcRenderer.invoke('ibkr:open-auth')
+    openAuth: () => ipcRenderer.invoke('ibkr:open-auth'),
+    openDownload: () => ipcRenderer.invoke('ibkr:open-download')
   }),
   openChat: id => ipcRenderer.invoke('ai:open-chat', id)
 }));

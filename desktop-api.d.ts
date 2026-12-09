@@ -23,7 +23,7 @@ declare global {
       getSettings(): Promise<DesktopSettings>;
       updateSettings(patch: Partial<DesktopSettings>): Promise<DesktopSettings>;
       pickDirectory(): Promise<string>;
-      ibkr: { openAuth(): Promise<boolean> };
+      ibkr: { openAuth(): Promise<boolean>; openDownload?(): Promise<boolean> };
       /** Opens one of the allowlisted AI chats (chatgpt, claude, gemini) in the browser. */
       openChat?(id: string): Promise<boolean>;
     };

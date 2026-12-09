@@ -110,12 +110,14 @@ Templates: **Критический разбор риска** (default), **Ср�
 
 ## IBKR
 
-Download and extract the official Client Portal Gateway, select its directory in **Settings**, and enable IBKR. Starting the session opens the official Gateway authentication page. Credentials and 2FA are never collected or stored by this application.
+No TWS is needed: the app works with IBKR's **Client Portal Gateway**, a small Java program. Download it from the official [Web API Quick Start](https://www.interactivebrokers.com/docs/web-api/api/web-api/quick-start) page (step 3, “Download the Client Portal Gateway”), extract `clientportal.gw.zip` to a permanent folder and select that folder in **Settings → IBKR** (the same steps and link are shown there). Java must be installed; its path can be set in Settings, otherwise `JAVA_HOME` / `PATH` is used.
+
+Choosing **IBKR** as the data source opens a dialog with the gateway's readiness (folder, Java, port); **Launch** is available only when both are found. The app starts the gateway, waits until it answers on the port from its `root/conf.yaml` (up to 90 s) and only then opens the official sign-in page; if the gateway stops while starting, its last output is shown. **Configure Gateway** switches to the Settings tab of the main window. Credentials and 2FA are never collected or stored by this application. The Web API works with IBKR Pro accounts only; US option quotes need an OPRA market data subscription.
 
 ## Security boundaries
 
 - Electron renderers have no Node.js integration and run with context isolation and sandboxing.
-- The local application server binds only to `127.0.0.1` on a random port.
+- The local application server binds only to `127.0.0.1`, on the fixed port 47831 (47832–47835 if it is taken), so the app's saved state stays with one origin.
 - The public market proxy accepts only HTTPS requests to allowlisted CBOE/Yahoo hosts.
 - No AI provider is called: AI ANALYSIS only builds a prompt, and the desktop app opens only the three allowlisted chat addresses.
 

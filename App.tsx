@@ -11,6 +11,7 @@ import { expirationHorizons, pnlAtHorizon, type PnlLeg } from './domain/position
 import { daysToExpiration } from './domain/dates';
 import { findBreakEvens } from './domain/breakEvens';
 import { ibkr } from './services/ibkrService';
+import { IbkrChecklist, useIbkrCheck } from './components/IbkrSetup';
 import marketRouter from './services/marketRouter';
 import { ChainIdentity, isChainCurrent, legSymbolForChain } from './domain/chainIdentity';
 import {
@@ -110,6 +111,9 @@ const AppContent: React.FC = () => {
   const [priceFlash, setPriceFlash] = useState(false);
   const [ivFlash, setIvFlash] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
+  const ibkrCheck = useIbkrCheck(showLogin);
+  const [ibkrStarting, setIbkrStarting] = useState(false);
+  const [ibkrStartError, setIbkrStartError] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [showIntervalMenu, setShowIntervalMenu] = useState(false);
   const [creds, setCreds] = useState<IBKRCredentials>({ username: '', password: '', pin: '', mode: 'paper' });
@@ -718,7 +722,7 @@ const AppContent: React.FC = () => {
   const handleDataSourceChange = (source: DataSource) => {
       setDataSource(source);
       marketRouter.setSource(source);
-      if (source === DataSource.IBKR) setShowLogin(true);
+      if (source === DataSource.IBKR) { setIbkrStartError(''); setShowLogin(true); }
       void syncMarketData(undefined, source);
   };
 
@@ -1911,10 +1915,23 @@ const AppContent: React.FC = () => {
                 </div>
                 {window.desktopAPI ? <div className="flex flex-col gap-4">
                     <p className="text-center text-xs leading-5 text-slate-400">{L('The official IBKR Client Portal Gateway will open in your browser. Enter credentials and complete 2FA only on that page.', 'Официальный IBKR Client Portal Gateway откроется в браузере. Вводите учётные данные и код 2FA только на этой странице.')}</p>
-                    <button onClick={async () => { await ibkr.startSession(); setShowLogin(false); }} className="mt-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-3">
-                        <Power className="w-4 h-4" /> {L('Launch Official Gateway', 'Запустить официальный шлюз')}
+                    <IbkrChecklist check={ibkrCheck.check} checking={ibkrCheck.checking} onRefresh={() => void ibkrCheck.refresh()} />
+                    {ibkrStartError && <p className="rounded-lg border border-rose-900/60 bg-rose-950/30 p-3 text-xs leading-5 text-rose-300">{ibkrStartError}</p>}
+                    <button
+                        disabled={!ibkrCheck.check?.ready || ibkrStarting}
+                        title={!ibkrCheck.check?.ready ? L('Set up the gateway first', 'Сначала настройте шлюз') : undefined}
+                        onClick={async () => {
+                            setIbkrStarting(true); setIbkrStartError('');
+                            const result = await ibkr.startSession();
+                            setIbkrStarting(false);
+                            if (result.ok) setShowLogin(false);
+                            else { setIbkrStartError(result.error || L('The gateway did not start', 'Шлюз не запустился')); void ibkrCheck.refresh(); }
+                        }}
+                        className="mt-2 bg-amber-500 hover:bg-amber-400 disabled:bg-slate-800 disabled:text-slate-500 disabled:cursor-not-allowed text-slate-950 font-black uppercase tracking-widest py-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-3">
+                        {ibkrStarting ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
+                        {ibkrStarting ? L('Starting the gateway…', 'Запуск шлюза…') : L('Launch Official Gateway', 'Запустить официальный шлюз')}
                     </button>
-                    <button onClick={() => window.desktopAPI?.openWindow('settings')} className="text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-white">{L('Configure Gateway', 'Настроить шлюз')}</button>
+                    <button onClick={() => { setShowLogin(false); setAnalysisTab('settings'); setIsChartExpanded(true); }} className={`text-[9px] font-black uppercase tracking-widest hover:text-white ${ibkrCheck.check && !ibkrCheck.check.ready ? 'text-amber-500' : 'text-slate-500'}`}>{L('Configure Gateway', 'Настроить шлюз')}</button>
                 </div> : <form onSubmit={async (e) => { e.preventDefault(); await ibkr.startSession(creds); setShowLogin(false); }} className="flex flex-col gap-4">
                     <input type="text" value={creds.username} onChange={e => setCreds({...creds, username: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded p-3 text-sm text-white focus:border-amber-500 outline-none font-mono" placeholder={L('GATEWAY USERNAME', 'ЛОГИН ШЛЮЗА')} required />
                     <input type="password" value={creds.password} onChange={e => setCreds({...creds, password: e.target.value})} className="w-full bg-slate-950 border border-slate-800 rounded p-3 text-sm text-white focus:border-amber-500 outline-none font-mono" placeholder={L('SECURE PASSWORD', 'ПАРОЛЬ')} required />

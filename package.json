@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "vite",
     "dev:desktop": "concurrently -k \"cross-env OM_BACKEND_URL=http://127.0.0.1:47830 vite --host 127.0.0.1\" \"wait-on http://127.0.0.1:5173 && cross-env ELECTRON_RENDERER_URL=http://127.0.0.1:5173 OM_LOCAL_PORT=47830 electron desktop/main.cjs\"",
-    "test": "vitest run --config vitest.config.ts",
+    "test": "vitest run --config vitest.config.ts && node --test desktop/ibkrGateway.test.cjs",
     "build:web": "tsc && vite build",
     "build": "npm run test && npm run build:web",
     "desktop": "npm run build:web && electron desktop/main.cjs",

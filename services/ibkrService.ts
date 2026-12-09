@@ -2,6 +2,18 @@ import { IBKRPosition, OptionChainData, RealOptionContract, IBKRCredentials, Mar
 
 const PROXY_BASE = '/v1/api';
 
+export interface IbkrGatewayCheck {
+  folder: boolean;
+  gatewayPath: string;
+  java: boolean;
+  javaVersion: string;
+  javaPath: string;
+  port: number;
+  ready: boolean;
+  running: boolean;
+  downloadUrl: string;
+}
+
 export class IBKRService implements MarketDataProvider {
   public id = 'ibkr';
   public name = 'Interactive Brokers';
@@ -45,13 +57,27 @@ export class IBKRService implements MarketDataProvider {
   }
 
   // --- Session Management ---
-  async startSession(creds?: IBKRCredentials): Promise<boolean> {
-    const res = await fetch('/ibkr/session/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(creds || {})
-    });
-    return res.ok;
+  /** Whether the gateway can start: its folder, Java, the port it listens on. */
+  async checkGateway(): Promise<IbkrGatewayCheck | null> {
+    try {
+      const res = await fetch('/ibkr/session/check');
+      return res.ok ? await res.json() : null;
+    } catch { return null; }
+  }
+
+  /** Starts the gateway and opens its sign-in page; the reason when it cannot. */
+  async startSession(creds?: IBKRCredentials): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const res = await fetch('/ibkr/session/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(creds || {})
+      });
+      const data = await res.json().catch(() => ({}));
+      return res.ok ? { ok: true } : { ok: false, error: data?.error || `HTTP ${res.status}` };
+    } catch (e: any) {
+      return { ok: false, error: e?.message || String(e) };
+    }
   }
 
   async stopSession(): Promise<boolean> {

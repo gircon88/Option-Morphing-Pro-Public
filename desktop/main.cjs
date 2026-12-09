@@ -4,7 +4,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const { createProxyMiddleware } = require('http-proxy-middleware');
 const { SettingsStore } = require('./settingsStore.cjs');
-const { IbkrGateway } = require('./ibkrGateway.cjs');
+const { IbkrGateway, GATEWAY_DOWNLOAD_URL } = require('./ibkrGateway.cjs');
 
 const TOOL_WINDOWS = Object.freeze({
   smartFilter: { title: 'Smart Filter', width: 1320, height: 860 },
@@ -160,8 +160,11 @@ async function startLocalServer() {
     }
   });
 
+  web.get('/ibkr/session/check', (_, response) => response.json(ibkr.check()));
   web.post('/ibkr/session/start', async (_, response) => {
     try {
+      // Starting the gateway from the data-source dialog is asking for IBKR: switch it on.
+      if (!settingsStore.get().ibkr.enabled) settingsStore.update({ ibkr: { enabled: true } });
       const result = await ibkr.start();
       await shell.openExternal(result.authUrl);
       response.json(result);
@@ -305,6 +308,7 @@ function installIpc() {
   });
 
   ipcMain.handle('ibkr:open-auth', async event => { validateSender(event); await shell.openExternal(ibkr.authUrl()); return true; });
+  ipcMain.handle('ibkr:open-download', async event => { validateSender(event); await shell.openExternal(GATEWAY_DOWNLOAD_URL); return true; });
   // AI ANALYSIS: the prompt is copied by the user; the app only opens one of these chats.
   const AI_CHATS = { chatgpt: 'https://chatgpt.com/', claude: 'https://claude.ai/new', gemini: 'https://gemini.google.com/app' };
   ipcMain.handle('ai:open-chat', async (event, id) => {
