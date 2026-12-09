@@ -76,18 +76,22 @@ async function getYahooSession(force = false) {
   }
   if (!cookies.length) return null;
   const cookie = cookies.join('; ');
-  try {
-    const response = await fetch('https://query2.finance.yahoo.com/v1/test/getcrumb', {
-      headers: { 'User-Agent': YAHOO_UA, Cookie: cookie, Accept: 'text/plain' },
-      signal: AbortSignal.timeout(10000)
-    });
-    const crumb = (await response.text()).trim();
-    if (!response.ok || !crumb || crumb.length > 64 || /[<{\s]/.test(crumb)) return null;
-    yahooSession = { cookie, crumb, at: Date.now() };
-    return yahooSession;
-  } catch {
-    return null;
+  // Either API host hands out the crumb; one of them may be rate-limited or down.
+  for (const host of ['query2.finance.yahoo.com', 'query1.finance.yahoo.com']) {
+    try {
+      const response = await fetch(`https://${host}/v1/test/getcrumb`, {
+        headers: { 'User-Agent': YAHOO_UA, Cookie: cookie, Accept: 'text/plain' },
+        signal: AbortSignal.timeout(10000)
+      });
+      const crumb = (await response.text()).trim();
+      if (!response.ok || !crumb || crumb.length > 64 || /[<{\s]/.test(crumb)) continue;
+      yahooSession = { cookie, crumb, at: Date.now() };
+      return yahooSession;
+    } catch {
+      // try the other host
+    }
   }
+  return null;
 }
 
 async function fetchMarketData(target) {

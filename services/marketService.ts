@@ -4,6 +4,8 @@ import { parseCboeTimestamp } from '../domain/marketTime';
 import { recordIv } from './ivHistory';
 import { cboeIvPercent, newYorkDate, occRootOf, standardRoot, standardSeries } from '../domain/occRoots';
 import { feedHealth } from '../domain/feedHealth';
+import { L } from '../i18n';
+import { fetchJsonViaProxy, yahoo, yahooTicker } from './yahooClient';
 
 interface CboeOption {
   option: string;
@@ -30,17 +32,8 @@ interface CboeResponse {
 
 const cboeCache: Record<string, { fetchTime: number; data: CboeResponse }> = {};
 const CACHE_TTL = 60 * 1000; 
-
-async function fetchViaProxy(targetUrl: string): Promise<any> {
-    try {
-        const proxyUrl = `/proxy?url=${encodeURIComponent(targetUrl)}`;
-        const res = await fetch(proxyUrl);
-        if (!res.ok) return null;
-        const text = await res.text();
-        if (!text) return null;
-        try { return JSON.parse(text); } catch (e) { return null; }
-    } catch (e) { return null; }
-}
+/** How long Yahoo's last good answer may stand in for it while it does not answer. */
+const LAST_GOOD_MAX_MS = 8 * 60 * 60 * 1000;
 
 const formatExp = (ts: number): string => {
   if (!ts || isNaN(ts)) return "N/A";
@@ -95,7 +88,7 @@ class PublicMarketProvider implements MarketDataProvider {
     // cdn.cboe.com now redirects here; asking the new host directly saves the hop.
     const url = `https://cdn-api.cboe.com/api/global/delayed_quotes/options/${pathSymbol}.json`;
     
-    const data = await fetchViaProxy(url);
+    const data = await fetchJsonViaProxy(url);
     if (data?.data?.options) {
         cboeCache[upSymbol] = { fetchTime: Date.now(), data };
         return data;
@@ -103,13 +96,28 @@ class PublicMarketProvider implements MarketDataProvider {
     return null;
   }
 
+  /** Yahoo's options answer on whichever of its hosts gives a usable one. */
   private async fetchYahooOptions(symbol: string, dateTs?: number): Promise<any> {
-      const upSymbol = symbol.toUpperCase();
-      const ticker = ['SPX', 'NDX', 'RUT', 'VIX'].includes(upSymbol) ? `^${upSymbol}` : upSymbol;
-      let url = `https://query1.finance.yahoo.com/v7/finance/options/${ticker}`;
-      if (dateTs) url += `?date=${dateTs}`;
-      
-      return await fetchViaProxy(url);
+      const path = `/v7/finance/options/${encodeURIComponent(yahooTicker(symbol))}${dateTs ? `?date=${dateTs}` : ''}`;
+      return yahoo.get(path, data => !!data?.optionChain?.result?.[0]);
+  }
+
+  /**
+   * The last good Yahoo answers. When Yahoo stops answering (both hosts), the last
+   * board it gave is still shown — marked, with its own data time — rather than
+   * nothing, or rather than a CBOE file that is older still.
+   */
+  private yahooLast = new Map<string, { value: any; at: number }>();
+
+  private rememberYahoo<T>(key: string, value: T): T {
+    this.yahooLast.set(key, { value, at: Date.now() });
+    return value;
+  }
+
+  private recallYahoo<T extends { source?: string }>(key: string): T | null {
+    const hit = this.yahooLast.get(key);
+    if (!hit || Date.now() - hit.at > LAST_GOOD_MAX_MS) return null;
+    return { ...hit.value, source: `${hit.value.source} · ${L('last answer', 'последний ответ')}` };
   }
 
   /** Why the CBOE file of a ticker is not trusted right now (absent while it is). */
@@ -155,22 +163,24 @@ class PublicMarketProvider implements MarketDataProvider {
         };
     }
 
-    const ticker = ['SPX', 'NDX', 'RUT', 'VIX'].includes(upSymbol) ? `^${upSymbol}` : upSymbol;
-    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${ticker}?interval=1m&range=1d`;
-    const data = await fetchViaProxy(url);
-    if (data?.chart?.result?.[0]) {
+    const data = await yahoo.get(`/v8/finance/chart/${encodeURIComponent(yahooTicker(upSymbol))}?interval=1m&range=1d`,
+        d => Number.isFinite(d?.chart?.result?.[0]?.meta?.regularMarketPrice));
+    if (data) {
         const meta = data.chart.result[0].meta;
-        return {
+        return this.rememberYahoo(`quote:${upSymbol}`, {
             symbol: upSymbol,
             spot: meta.regularMarketPrice,
             change: meta.regularMarketPrice - (meta.previousClose || meta.chartPreviousClose),
             changePercent: meta.previousClose ? ((meta.regularMarketPrice - meta.previousClose) / meta.previousClose) * 100 : 0,
             timestamp: meta.regularMarketTime || Date.now() / 1000,
             source: this.sourceLabel('Yahoo', upSymbol)
-        };
+        });
     }
-    // Nobody else answered: a stale CBOE quote is still better than none.
-    return !allowStale && this.staleReason[upSymbol] ? this.getUnderlying(symbol, true) : null;
+    // Yahoo did not answer: its last quote or a stale CBOE one, whichever is newer.
+    const lastGood = this.recallYahoo<MarketQuote>(`quote:${upSymbol}`);
+    if (allowStale || !this.staleReason[upSymbol]) return lastGood;
+    const stale = await this.getUnderlying(symbol, true);
+    return (lastGood?.timestamp ?? -Infinity) > (stale?.timestamp ?? -Infinity) ? lastGood : (stale ?? lastGood);
   }
 
   async getExpirations(symbol: string, allowStale = false): Promise<{ formatted: string[], timestamps: number[] } | null> {
@@ -216,13 +226,15 @@ class PublicMarketProvider implements MarketDataProvider {
     const yData = await this.fetchYahooOptions(upSymbol);
     if (yData?.optionChain?.result?.[0]?.expirationDates) {
         const timestamps = yData.optionChain.result[0].expirationDates as number[];
-        return {
+        return this.rememberYahoo(`expirations:${upSymbol}`, {
             formatted: timestamps.map(formatExp),
             timestamps
-        };
+        });
     }
 
-    return !allowStale && this.staleReason[upSymbol] ? this.getExpirations(symbol, true) : null;
+    // The list of dates is the same in a stale CBOE file; Yahoo's last list otherwise.
+    const stale = !allowStale && this.staleReason[upSymbol] ? await this.getExpirations(symbol, true) : null;
+    return stale ?? this.yahooLast.get(`expirations:${upSymbol}`)?.value ?? null;
   }
 
   async getOptionChain(symbol: string, expiration: string | number, spot?: number, allowStale = false): Promise<OptionChainData | null> {
@@ -324,17 +336,21 @@ class PublicMarketProvider implements MarketDataProvider {
             inTheMoney: o.inTheMoney
         });
 
-        return {
+        return this.rememberYahoo(`chain:${upSymbol}:${day}`, {
             expiration: formatExp(targetTs),
             timestamp: targetTs,
             calls: (chain.calls || []).map(mapper),
             puts: (chain.puts || []).map(mapper),
             source: this.sourceLabel('Yahoo', upSymbol),
             dataTime: Number.isFinite(result.quote?.regularMarketTime) ? result.quote.regularMarketTime * 1000 : undefined
-        };
+        });
     }
 
-    return !allowStale && this.staleReason[upSymbol] ? this.getOptionChain(symbol, expiration, spot, true) : null;
+    // Yahoo did not answer: its last board or the stale CBOE one, whichever is newer.
+    const lastGood = this.recallYahoo<OptionChainData>(`chain:${upSymbol}:${day}`);
+    if (allowStale || !this.staleReason[upSymbol]) return lastGood;
+    const stale = await this.getOptionChain(symbol, expiration, spot, true);
+    return (lastGood?.dataTime ?? -Infinity) > (stale?.dataTime ?? -Infinity) ? lastGood : (stale ?? lastGood);
   }
 
   private parseFormattedExpToTs(exp: string): number {
